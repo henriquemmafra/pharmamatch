@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050b14">
+<title>Mechanism Matrix</title>
+<style>
+:root{
+  --void:#050b14;--deep:#08131f;--panel:#0d1c2e;--panel2:#12253c;--line:#1e3a58;
+  --ink:#e9f4ff;--muted:#7f9ab4;--cyan:#57d6ff;--green:#41e0a3;--coral:#ff6b81;
+  --gold:#ffc857;--violet:#9a8cff;--r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;background:
+radial-gradient(900px 560px at 50% -15%,#0f2f4a 0%,rgba(8,19,31,0) 62%),var(--void);color:var(--ink)}
+button,select{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0}
+.app{max-width:1180px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(95px + env(safe-area-inset-bottom))}
+.head{display:flex;align-items:center;gap:10px;padding:4px 2px 12px}
+.mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#0a2033;border:1px solid #2b6f92;color:var(--cyan);font-weight:900}
+.wordmark{font-size:15px;font-weight:900} .wordmark span{color:var(--cyan)} .sub{font-size:11px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#182e46;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stat{padding:9px 5px;text-align:center;background:#0b1a2a} .stat b{display:block;font-size:18px} .stat i{font-style:normal;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.grid{display:grid;gap:14px;margin-top:14px} @media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) 340px}}
+.rail{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.node{text-align:center;font-size:10px;color:var(--muted)} .bead{width:28px;height:28px;margin:auto;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:800}
+.node.done .bead{background:var(--green);border-color:var(--green);color:#04231a} .node.now .bead{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 4px #57d6ff22}
+.board{border:1px solid var(--line);border-radius:20px;padding:14px;background:linear-gradient(180deg,#11253aee,#081421f4);box-shadow:0 18px 40px -22px #000}
+.board.shake{animation:shake .35s} @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.stepline{display:flex;gap:8px;align-items:baseline} .idx{font-size:11px;font-weight:900;color:var(--cyan)} h2{font-size:19px;margin:0} .prompt{font-size:13px;color:#b6cade}
+.opts{display:grid;gap:9px} .opt{width:100%;text-align:left;min-height:56px;padding:13px 14px;border-radius:14px;border:1px solid #2a4a6b;background:linear-gradient(180deg,#122a42,#0d2033);font-size:16px;font-weight:650}
+.opt.correct{border-color:var(--green);background:#0f3a2c} .opt.wrong{border-color:var(--coral);background:#3d1421}
+.fb{margin-top:12px;padding:11px;border-radius:13px;border:1px solid var(--line);font-size:13px} .fb.ok{border-color:#41e0a377} .fb.bad{border-color:#ff6b8177}
+.teacher-dock{border:1px solid var(--line);border-radius:20px;padding:14px;overflow:visible;background:linear-gradient(180deg,#102236ee,#08121eee);box-shadow:0 18px 40px -22px #000}
+.teacher-stage{position:relative;display:flex;justify-content:center;align-items:end;min-height:360px;overflow:visible;border-radius:16px;background:radial-gradient(circle at 50% 38%,#15334b 0,#091827 72%)}
+.teacher-stage.happy{box-shadow:inset 0 0 45px #41e0a326} .teacher-stage.angry{box-shadow:inset 0 0 52px #ff334437}
+.teacher-img{display:block;width:100%;max-width:320px;height:380px;object-fit:contain;object-position:center bottom;image-rendering:auto;filter:drop-shadow(0 12px 20px #0009);transform-origin:50% 88%;transition:opacity .12s,filter .25s}
+.teacher-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.teacher-img{position:relative;z-index:1}
+
+/* idle / happy animation */
+.teacher-stage.happy.level-1 .teacher-img{animation:idleFloat 3.6s ease-in-out infinite}
+.teacher-stage.happy.level-2 .teacher-img{animation:happyBob 1.8s ease-in-out infinite}
+.teacher-stage.happy.level-3 .teacher-img{animation:happyBounce 1.15s ease-in-out infinite}
+.teacher-stage.happy.level-4 .teacher-img{animation:happyBounce .82s ease-in-out infinite;filter:drop-shadow(0 10px 24px #41e0a366)}
+.teacher-stage.happy.level-5 .teacher-img{animation:celebrate .62s cubic-bezier(.25,.8,.3,1) infinite;filter:drop-shadow(0 10px 30px #ffc85788)}
+
+/* anger escalation */
+.teacher-stage.angry.level-1 .teacher-img{animation:annoyed 1.6s ease-in-out infinite}
+.teacher-stage.angry.level-2 .teacher-img{animation:trembleSoft .42s linear infinite}
+.teacher-stage.angry.level-3 .teacher-img{animation:tremble .24s linear infinite}
+.teacher-stage.angry.level-4 .teacher-img{animation:rage .16s linear infinite;filter:drop-shadow(0 0 22px #ff334477)}
+.teacher-stage.angry.level-5 .teacher-img{animation:meltdown .10s linear infinite;filter:drop-shadow(0 0 30px #ff2030aa)}
+
+@keyframes idleFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.008)}}
+@keyframes happyBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-.5deg)}}
+@keyframes happyBounce{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-9px) scale(1.025)}65%{transform:translateY(-3px) scale(.995)}}
+@keyframes celebrate{0%,100%{transform:translateY(0) scale(1) rotate(0)}35%{transform:translateY(-13px) scale(1.035) rotate(-1deg)}70%{transform:translateY(-4px) scale(1.01) rotate(1deg)}}
+@keyframes annoyed{0%,100%{transform:translateX(0)}50%{transform:translateX(-1px)}}
+@keyframes trembleSoft{0%,100%{transform:translateX(0)}25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
+@keyframes tremble{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px) rotate(-.2deg)}75%{transform:translateX(2px) rotate(.2deg)}}
+@keyframes rage{0%,100%{transform:translate(0,0) scale(1)}25%{transform:translate(-3px,1px) scale(1.006)}50%{transform:translate(2px,-1px) scale(1.01)}75%{transform:translate(3px,1px) scale(1.004)}}
+@keyframes meltdown{0%,100%{transform:translate(0,0) scale(1.01)}20%{transform:translate(-4px,-1px) scale(1.02)}40%{transform:translate(4px,1px) scale(1.012)}60%{transform:translate(-3px,2px) scale(1.018)}80%{transform:translate(3px,-2px) scale(1.015)}}
+@keyframes fxRise{0%{transform:translateY(15px) scale(.65);opacity:0}25%{opacity:1}100%{transform:translateY(-85px) scale(1.25);opacity:0}}
+@keyframes fxSpark{0%{transform:scale(.2) rotate(0);opacity:0}35%{opacity:1}100%{transform:scale(1.6) rotate(90deg);opacity:0}}
+@keyframes stageRage{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:9px} .meter i{height:4px;border-radius:99px;background:#1a3249}
+.teacher-stage.happy + .meter i.on{background:var(--green)} .teacher-stage.angry + .meter i.on{background:var(--coral)}
+.bubble{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:#081624;font-size:13px;font-weight:650;line-height:1.35}
+.who{font-size:9px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin-bottom:4px}
+.solved{margin-top:14px} .solved h3{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em} .chain{border:1px solid #41e0a344;border-radius:13px;padding:10px;margin-bottom:8px;background:#0b261eaa;font-size:12px} .chain b{color:var(--green)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#050b14ee;border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+.bar-in{max-width:1180px;margin:auto;display:grid;grid-template-columns:1fr 1.35fr;gap:9px} .btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0f2032;font-weight:800} .btn.primary{background:linear-gradient(135deg,#3ec8f5,#6ff0d0);color:#03212c;border:0}
+@media(max-width:899px){.teacher-dock{display:grid;grid-template-columns:155px 1fr;gap:10px;align-items:center} .teacher-stage{min-height:220px} .teacher-img{height:220px} .meter{grid-column:1} .bubble{grid-column:2;grid-row:1/3;margin:0}}
+
+/* Clean character-state animation */
+.teacher-stage{isolation:isolate}
+.teacher-img{will-change:transform,filter}
+.teacher-stage.happy.level-1 .teacher-img{animation:cleanIdle 3.2s ease-in-out infinite}
+.teacher-stage.happy.level-2 .teacher-img{animation:cleanHappy 1.7s ease-in-out infinite}
+.teacher-stage.happy.level-3 .teacher-img{animation:cleanBounce 1.05s ease-in-out infinite}
+.teacher-stage.happy.level-4 .teacher-img{animation:cleanCelebrate .78s ease-in-out infinite}
+.teacher-stage.happy.level-5 .teacher-img{animation:cleanCelebrateMax .56s cubic-bezier(.3,.8,.4,1) infinite;filter:drop-shadow(0 0 26px rgba(255,200,87,.45))}
+.teacher-stage.angry.level-1 .teacher-img{animation:cleanAnnoyed 1.5s ease-in-out infinite}
+.teacher-stage.angry.level-2 .teacher-img{animation:cleanTrembleSoft .34s linear infinite}
+.teacher-stage.angry.level-3 .teacher-img{animation:cleanTrembleMed .22s linear infinite}
+.teacher-stage.angry.level-4 .teacher-img{animation:cleanTrembleHard .14s linear infinite;filter:drop-shadow(0 0 22px rgba(255,61,81,.48))}
+.teacher-stage.angry.level-5 .teacher-img{animation:cleanMeltdown .085s linear infinite;filter:drop-shadow(0 0 30px rgba(255,30,45,.72))}
+@keyframes cleanIdle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.006)}}
+@keyframes cleanHappy{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-.4deg)}}
+@keyframes cleanBounce{0%,100%{transform:translateY(0) scale(1)}42%{transform:translateY(-10px) scale(1.018)}70%{transform:translateY(-3px) scale(.997)}}
+@keyframes cleanCelebrate{0%,100%{transform:translateY(0) rotate(0) scale(1)}34%{transform:translateY(-13px) rotate(-1deg) scale(1.02)}68%{transform:translateY(-4px) rotate(1deg)}}
+@keyframes cleanCelebrateMax{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-15px) rotate(-1.2deg) scale(1.035)}65%{transform:translateY(-4px) rotate(1.2deg) scale(1.01)}}
+@keyframes cleanAnnoyed{0%,100%{transform:translateX(0)}50%{transform:translateX(-1px)}}
+@keyframes cleanTrembleSoft{25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
+@keyframes cleanTrembleMed{25%{transform:translateX(-2px) rotate(-.15deg)}75%{transform:translateX(2px) rotate(.15deg)}}
+@keyframes cleanTrembleHard{20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(2px,1px)}}
+@keyframes cleanMeltdown{20%{transform:translate(-4px,-2px) scale(1.01)}40%{transform:translate(4px,1px) scale(1.018)}60%{transform:translate(-3px,2px) scale(1.012)}80%{transform:translate(3px,-2px) scale(1.02)}}
+
+
+.current-drug{
+  margin:10px 0 9px;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid rgba(87,214,255,.42);
+  background:linear-gradient(180deg,rgba(11,42,63,.92),rgba(8,28,45,.92));
+  box-shadow:inset 0 1px 0 rgba(120,220,255,.08);
+}
+.current-drug-label{
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:3px;
+}
+.current-drug-name{
+  font-size:15px;
+  font-weight:850;
+  color:var(--cyan);
+  line-height:1.25;
+}
+
+
+/* RELEASE: teacher image stays static in every emotional state */
+.teacher-stage .teacher-img{
+  animation:none !important;
+  transform:none !important;
+  will-change:auto !important;
+}
+.teacher-stage{
+  animation:none !important;
+}
+.teacher-fx{
+  display:none !important;
+}
+
+
+.system-row{display:flex;gap:8px;margin-top:12px}
+.system-select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0a1826;color:var(--ink);padding:0 12px;font-weight:700}
+
+
+/* FINAL TEACHER ART: 10 independent PNGs, completely static */
+.teacher-stage .teacher-img{
+  animation:none !important;
+  transform:none !important;
+  filter:drop-shadow(0 10px 22px rgba(0,0,0,.5)) !important;
+  will-change:auto !important;
+  image-rendering:auto;
+}
+.teacher-stage{animation:none !important;overflow:visible !important;}
+.teacher-fx{display:none !important;}
+
+
+/* iPhone/Safari */
+button,select,.opt,.btn,.chip-btn,.icon-btn{
+  touch-action:manipulation !important;
+  -webkit-tap-highlight-color:transparent;
+  pointer-events:auto !important;
+}
+select{-webkit-appearance:menulist;appearance:menulist}
+
+
+.fb-continue-wrap{margin-top:12px;display:flex;justify-content:flex-end}
+.fb-continue{
+  min-height:44px;padding:0 18px;border-radius:11px;
+  border:1px solid rgba(255,107,129,.65);
+  background:linear-gradient(180deg,#4a1825,#2d1018);
+  color:#fff;font-weight:850;font-size:14px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.fb-continue:active{transform:scale(.98)}
+
+
+/* ================================
+   MASTERY / SPACED REINFORCEMENT
+   ================================ */
+.mastery-card{
+  margin-top:10px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px 12px;
+  background:rgba(7,20,32,.82);
+}
+.mastery-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:7px;
+}
+.mastery-title{
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.mastery-due{
+  font-size:11px;
+  font-weight:800;
+  color:var(--gold);
+  white-space:nowrap;
+}
+.mastery-track{
+  height:7px;
+  border-radius:999px;
+  overflow:hidden;
+  background:#071725;
+  border:1px solid var(--line-soft);
+}
+.mastery-fill{
+  height:100%;
+  width:0%;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--coral),var(--gold),var(--green));
+  transition:width .35s ease;
+}
+.mastery-sub{
+  margin-top:6px;
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.35;
+}
+
+/* Correct links remain visible next to the active drug/class. */
+.chain-memory{
+  margin-top:8px;
+  display:grid;
+  gap:6px;
+}
+.chain-memory .memory-row{
+  border:1px solid rgba(65,224,163,.28);
+  background:rgba(11,43,34,.56);
+  border-radius:9px;
+  padding:7px 9px;
+  font-size:11.5px;
+  line-height:1.35;
+  color:#d9fff0;
+}
+.chain-memory .memory-row b{
+  color:var(--green);
+  margin-right:5px;
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="head"><div class="mark">M</div><div><div class="wordmark">MECHANISM <span>MATRIX</span></div><div class="sub">Build the chain, not the flashcard · 242 high-yield concepts</div></div></header>
+<section class="stats">
+<div class="stat"><b id="sStreak">0</b><i>Streak</i></div>
+<div class="stat"><b id="sAcc">—</b><i>Accuracy</i></div>
+<div class="stat"><b id="sXP">0</b><i>XP</i></div>
+<div class="stat"><b id="sChains">0</b><i>Chains</i></div>
+</section>
+<div class="system-row"><select class="system-select" id="systemSelect" aria-label="System filter"></select></div>
+<div class="grid">
+<main>
+<div class="rail" id="rail"></div>
+<section class="board" id="board">
+<div class="stepline"><span class="idx" id="stepIdx">STEP 1/5</span><h2 id="stepTitle"></h2></div>
+<div class="current-drug hide" id="currentDrug">
+  <div class="current-drug-label" id="currentDrugLabel">CURRENT DRUG / CLASS</div>
+  <div class="current-drug-name" id="currentDrugName"></div>
+  <div class="chain-memory" id="chainMemory"></div>
+</div>
+<div class="mastery-card" id="masteryCard">
+  <div class="mastery-head">
+    <div class="mastery-title">Retention / next reinforcement</div>
+    <div class="mastery-due" id="masteryDue">New</div>
+  </div>
+  <div class="mastery-track"><div class="mastery-fill" id="masteryFill"></div></div>
+  <div class="mastery-sub" id="masterySub">Correct answers build longer review intervals. Memory fades as the next review approaches.</div>
+</div>
+<p class="prompt" id="stepPrompt"></p><div class="opts" id="opts"></div><div id="fb"></div>
+</section>
+<section class="solved"><h3>Locked chains</h3><div id="solvedList"></div></section>
+</main>
+<aside>
+<div class="teacher-dock">
+<div class="teacher-stage happy level-1" id="teacherStage">
+<div class="teacher-fx" id="teacherFX" aria-hidden="true"></div>
+<img class="teacher-img" id="teacherImg" alt="Professora">
+</div>
+<div class="meter" id="teacherMeter"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="bubble" id="bubble"><div class="who">Professora</div><div id="bubbleText">Pick a drug. Mechanism first.</div></div>
+</div>
+</aside>
+</div>
+</div>
+<nav class="bar"><div class="bar-in"><button class="btn" id="btnHint">Reveal 1 · −20 XP</button><button class="btn primary" id="btnNew">New round</button></div></nav>
+<script>
+"use strict";
+const HAPPY_IMAGES = ["assets/professora_feliz_1.png", "assets/professora_feliz_2.png", "assets/professora_feliz_3.png", "assets/professora_feliz_4.png", "assets/professora_feliz_5.png"];
+const ANGRY_IMAGES = ["assets/professora_brava_1.png", "assets/professora_brava_2.png", "assets/professora_brava_3.png", "assets/professora_brava_4.png", "assets/professora_brava_5.png"];
+
+const DB = [{"id":"phenylephrine","system":"Autonomic","drug":"Phenylephrine","target":"α1 receptor (Gq) on vascular smooth muscle","mechanism":"↑ PLC → IP₃/DAG → ↑ intracellular Ca²⁺","effect":"Vasoconstriction, ↑ MAP; mydriasis without cycloplegia","pearl":"Reflex bradycardia through the baroreceptor response"},{"id":"epinephrine","system":"Autonomic","drug":"Epinephrine","target":"α1, α2, β1 and β2 adrenergic receptors","mechanism":"Nonselective adrenergic agonism; β effects dominate at lower doses and α effects at higher doses","effect":"↑ cardiac output, bronchodilation and dose-dependent vasoconstriction","pearl":"First-line treatment for anaphylaxis; give IM in the anterolateral thigh"},{"id":"norepinephrine","system":"Autonomic","drug":"Norepinephrine","target":"α1, α2 and β1 receptors with minimal β2 activity","mechanism":"Strong α-mediated vasoconstriction plus β1 cardiac stimulation","effect":"Marked ↑ SVR and MAP with reflex bradycardia","pearl":"Common first-line vasopressor in septic shock"},{"id":"isoproterenol","system":"Autonomic","drug":"Isoproterenol","target":"β1 and β2 receptors","mechanism":"Nonselective β agonism → ↑ cAMP","effect":"↑ heart rate and contractility with β2 vasodilation","pearl":"Can cause marked tachycardia and widened pulse pressure"},{"id":"dobutamine","system":"Autonomic","drug":"Dobutamine","target":"Predominantly β1 receptors in myocardium","mechanism":"β1 agonism → ↑ cAMP → ↑ intracellular Ca²⁺","effect":"↑ contractility and cardiac output","pearl":"Useful in cardiogenic shock and pharmacologic stress testing"},{"id":"albuterol","system":"Autonomic","drug":"Albuterol","target":"β2 receptors on bronchial smooth muscle","mechanism":"Gs → ↑ cAMP → PKA → ↓ MLCK activity","effect":"Rapid bronchodilation","pearl":"Tremor, tachycardia and hypokalemia"},{"id":"terbutaline","system":"Autonomic","drug":"Terbutaline","target":"β2 receptors","mechanism":"β2 agonism relaxes bronchial and uterine smooth muscle","effect":"Bronchodilation and uterine relaxation","pearl":"Can be used as a short-term tocolytic"},{"id":"clonidine","system":"Autonomic","drug":"Clonidine","target":"Central presynaptic α2 receptor (Gi)","mechanism":"↓ adenylyl cyclase → ↓ norepinephrine release","effect":"↓ central sympathetic outflow","pearl":"Abrupt withdrawal causes rebound hypertension"},{"id":"methyldopa","system":"Autonomic","drug":"Methyldopa","target":"Central α2 receptors via α-methylnorepinephrine","mechanism":"Converted to a false neurotransmitter that stimulates central α2 receptors","effect":"↓ sympathetic outflow and blood pressure","pearl":"Pregnancy antihypertensive; can cause Coombs-positive hemolytic anemia"},{"id":"midodrine","system":"Autonomic","drug":"Midodrine","target":"Peripheral α1 receptors","mechanism":"Active metabolite selectively stimulates α1 receptors","effect":"↑ arterial and venous tone","pearl":"Used for orthostatic hypotension; may cause supine hypertension"},{"id":"prazosin","system":"Autonomic","drug":"Prazosin / doxazosin / terazosin","target":"α1 receptors in vessels and bladder neck","mechanism":"Competitive α1 antagonism","effect":"Vasodilation and easier bladder outlet flow","pearl":"First-dose orthostatic syncope; prazosin is also used for PTSD nightmares"},{"id":"tamsulosin","system":"Autonomic","drug":"Tamsulosin","target":"α1A/α1D receptors in prostate and bladder neck","mechanism":"Subtype-selective α1 blockade","effect":"Relaxes prostatic smooth muscle with less vascular effect","pearl":"Intraoperative floppy iris syndrome"},{"id":"propranolol","system":"Autonomic","drug":"Propranolol","target":"β1 and β2 receptors","mechanism":"Nonselective β blockade","effect":"↓ HR and contractility; blocks β2 bronchodilation","pearl":"Avoid in asthma; useful in essential tremor, performance anxiety and thyroid storm"},{"id":"metoprolol","system":"Autonomic","drug":"Metoprolol / atenolol","target":"β1 receptors in heart and juxtaglomerular cells","mechanism":"Selective β1 blockade → ↓ cAMP","effect":"↓ HR, contractility, AV conduction and renin release","pearl":"β1-selective agents are preferred when bronchospasm is a concern"},{"id":"esmolol","system":"Autonomic","drug":"Esmolol","target":"β1 receptors","mechanism":"Ultra-short β1 blockade terminated by plasma esterases","effect":"Rapidly titratable slowing of heart rate","pearl":"Very short half-life makes it useful when rapid reversal may be needed"},{"id":"carvedilol","system":"Autonomic","drug":"Carvedilol / labetalol","target":"α1 plus β1 and β2 receptors","mechanism":"Combined α1 and nonselective β antagonism","effect":"↓ HR/contractility plus vasodilation","pearl":"Labetalol is widely used in pregnancy and hypertensive emergencies"},{"id":"bethanechol","system":"Autonomic","drug":"Bethanechol","target":"Muscarinic M3 receptors on detrusor and GI smooth muscle","mechanism":"Direct muscarinic agonist resistant to acetylcholinesterase","effect":"↑ bladder and gastrointestinal tone","pearl":"Used for postoperative urinary retention and ileus"},{"id":"pilocarpine","system":"Autonomic","drug":"Pilocarpine","target":"Muscarinic receptors on ciliary muscle and salivary glands","mechanism":"Muscarinic agonism contracts ciliary muscle and stimulates secretions","effect":"↑ salivation and ↑ aqueous outflow","pearl":"Used for xerostomia and glaucoma"},{"id":"neostigmine","system":"Autonomic","drug":"Neostigmine / pyridostigmine","target":"Acetylcholinesterase in peripheral synapses","mechanism":"Reversible AChE inhibition → ↑ acetylcholine","effect":"↑ neuromuscular, GI and bladder cholinergic transmission","pearl":"Quaternary compounds have poor CNS penetration; pyridostigmine treats myasthenia gravis"},{"id":"physostigmine","system":"Autonomic","drug":"Physostigmine","target":"Acetylcholinesterase in CNS and periphery","mechanism":"Tertiary reversible AChE inhibitor that crosses the BBB","effect":"↑ central and peripheral acetylcholine","pearl":"Antidote for severe antimuscarinic toxicity"},{"id":"edrophonium","system":"Autonomic","drug":"Edrophonium","target":"Acetylcholinesterase","mechanism":"Very short-acting reversible AChE inhibition","effect":"Transiently ↑ acetylcholine at NMJs","pearl":"Historically used in diagnostic testing for myasthenia gravis"},{"id":"atropine","system":"Autonomic","drug":"Atropine","target":"Muscarinic receptors","mechanism":"Competitive muscarinic antagonism","effect":"↑ HR, ↓ secretions, mydriasis/cycloplegia and urinary retention","pearl":"Used in symptomatic bradycardia and organophosphate poisoning"},{"id":"scopolamine","system":"Autonomic","drug":"Scopolamine","target":"Central muscarinic receptors in vestibular pathways","mechanism":"Blocks cholinergic vestibular input to the vomiting center","effect":"Prevents motion-sickness nausea","pearl":"Transdermal patch; can cause confusion and urinary retention"},{"id":"oxybutynin","system":"Autonomic","drug":"Oxybutynin / tolterodine","target":"Muscarinic M3 receptors on detrusor","mechanism":"Antimuscarinic inhibition of involuntary detrusor contraction","effect":"↓ urinary urgency and frequency","pearl":"Dry mouth, constipation and confusion are classic adverse effects"},{"id":"ipratropium","system":"Autonomic","drug":"Ipratropium / tiotropium","target":"Muscarinic M3 receptors in airway smooth muscle","mechanism":"Blocks vagal bronchoconstriction","effect":"Bronchodilation with minimal systemic absorption","pearl":"Particularly useful in COPD; tiotropium is long-acting"},{"id":"acei","system":"Cardiovascular","drug":"ACE inhibitors (lisinopril, enalapril)","target":"ACE (kininase II)","mechanism":"↓ angiotensin II formation and ↓ bradykinin degradation","effect":"Vasodilation, ↓ aldosterone and efferent arteriolar dilation","pearl":"Dry cough, angioedema, hyperkalemia; contraindicated in pregnancy and bilateral renal artery stenosis"},{"id":"arb","system":"Cardiovascular","drug":"ARBs (losartan, valsartan)","target":"AT1 receptor","mechanism":"Selective blockade of angiotensin II signaling","effect":"Vasodilation and ↓ aldosterone without increasing bradykinin","pearl":"No bradykinin cough; still causes hyperkalemia and is teratogenic"},{"id":"aliskiren","system":"Cardiovascular","drug":"Aliskiren","target":"Renin","mechanism":"Direct renin inhibition → ↓ angiotensin I formation","effect":"Suppresses the renin-angiotensin cascade","pearl":"Avoid combining with ACE inhibitors or ARBs because of renal injury and hyperkalemia"},{"id":"amlodipine","system":"Cardiovascular","drug":"Dihydropyridine CCBs (amlodipine, nifedipine)","target":"L-type Ca²⁺ channels in vascular smooth muscle","mechanism":"Preferential arterial Ca²⁺ channel blockade","effect":"Arteriolar dilation and ↓ afterload","pearl":"Peripheral edema, flushing and reflex tachycardia"},{"id":"verapamil","system":"Cardiovascular","drug":"Verapamil / diltiazem","target":"L-type Ca²⁺ channels in myocardium and AV node","mechanism":"↓ Ca²⁺ entry in cardiac conduction tissue","effect":"↓ HR, AV conduction and contractility","pearl":"Verapamil causes constipation; combination with β blockers can cause heart block"},{"id":"nitroglycerin","system":"Cardiovascular","drug":"Nitrates (nitroglycerin, isosorbide)","target":"Soluble guanylyl cyclase via nitric oxide","mechanism":"↑ cGMP → myosin light-chain dephosphorylation","effect":"Venodilation > arterial dilation → ↓ preload","pearl":"Headache and tolerance; never combine with PDE-5 inhibitors"},{"id":"hydralazine","system":"Cardiovascular","drug":"Hydralazine","target":"Arteriolar smooth muscle","mechanism":"Direct arteriolar vasodilation","effect":"↓ afterload","pearl":"Reflex tachycardia, fluid retention and drug-induced lupus"},{"id":"minoxidil","system":"Cardiovascular","drug":"Minoxidil","target":"ATP-sensitive K⁺ channels in arteriolar smooth muscle","mechanism":"Opens KATP channels → hyperpolarization","effect":"Potent arteriolar vasodilation","pearl":"Hypertrichosis and fluid retention; topical form treats alopecia"},{"id":"nitroprusside","system":"Cardiovascular","drug":"Sodium nitroprusside","target":"Soluble guanylyl cyclase via direct NO donation","mechanism":"Rapid ↑ cGMP in arteries and veins","effect":"↓ preload and afterload within seconds","pearl":"Cyanide/thiocyanate toxicity with prolonged use"},{"id":"digoxin","system":"Cardiovascular","drug":"Digoxin","target":"Na⁺/K⁺-ATPase in cardiac myocytes","mechanism":"↑ intracellular Na⁺ → ↓ Na⁺/Ca²⁺ exchange → ↑ intracellular Ca²⁺; also ↑ vagal tone","effect":"↑ contractility and ↓ AV nodal conduction","pearl":"Toxicity causes arrhythmias, GI symptoms and yellow-green vision; treat with digoxin immune Fab"},{"id":"adenosine","system":"Cardiovascular","drug":"Adenosine","target":"A1 receptors in the AV node","mechanism":"↑ K⁺ efflux → hyperpolarization and transient AV block","effect":"Terminates AV-node dependent SVT","pearl":"Half-life is seconds; caffeine blocks its effect"},{"id":"class1a","system":"Cardiovascular","drug":"Class IA antiarrhythmics (quinidine, procainamide, disopyramide)","target":"Fast Na⁺ channels plus K⁺ channels","mechanism":"Moderate Na⁺ block with prolonged repolarization","effect":"↓ conduction velocity and ↑ action potential duration/QT","pearl":"Procainamide → lupus; quinidine → cinchonism; all can cause torsades"},{"id":"class1b","system":"Cardiovascular","drug":"Class IB antiarrhythmics (lidocaine, mexiletine)","target":"Na⁺ channels in depolarized/ischemic ventricular tissue","mechanism":"Rapid use-dependent Na⁺ blockade with fast dissociation","effect":"Shortens ventricular action potential","pearl":"Useful for ventricular arrhythmias after MI; lidocaine toxicity is neurologic"},{"id":"class1c","system":"Cardiovascular","drug":"Class IC antiarrhythmics (flecainide, propafenone)","target":"Fast Na⁺ channels with slow dissociation","mechanism":"Marked phase 0 slowing with minimal AP duration change","effect":"Strong slowing of myocardial conduction","pearl":"Avoid in structural or ischemic heart disease because of proarrhythmia"},{"id":"amiodarone","system":"Cardiovascular","drug":"Amiodarone","target":"Predominantly K⁺ channels; also Na⁺, Ca²⁺ and β receptors","mechanism":"Prolongs repolarization and refractory period","effect":"Broad antiarrhythmic action with ↑ QT","pearl":"Pulmonary fibrosis, thyroid dysfunction, hepatotoxicity, corneal deposits and blue-gray skin"},{"id":"sotalol","system":"Cardiovascular","drug":"Sotalol","target":"K⁺ channels plus β receptors","mechanism":"Class III K⁺ blockade combined with nonselective β blockade","effect":"↑ refractory period and ↓ heart rate","pearl":"High risk of torsades; monitor QT"},{"id":"statin","system":"Cardiovascular","drug":"Statins","target":"HMG-CoA reductase","mechanism":"↓ hepatic cholesterol synthesis → ↑ LDL receptor expression","effect":"Large ↓ LDL and cardiovascular events","pearl":"Myopathy, transaminase elevation; contraindicated in pregnancy"},{"id":"ezetimibe","system":"Cardiovascular","drug":"Ezetimibe","target":"NPC1L1 transporter at intestinal brush border","mechanism":"Blocks intestinal cholesterol absorption","effect":"↓ LDL, additive to statins","pearl":"Little myopathy alone; can increase transaminases with statins"},{"id":"fibrates","system":"Cardiovascular","drug":"Fibrates (fenofibrate, gemfibrozil)","target":"PPAR-α nuclear receptor","mechanism":"↑ lipoprotein lipase and ↓ apoC-III","effect":"Marked ↓ triglycerides with modest ↑ HDL","pearl":"Gallstones and myopathy, especially with statins"},{"id":"niacin","system":"Cardiovascular","drug":"Niacin","target":"Adipocyte lipolysis and hepatic VLDL synthesis","mechanism":"↓ free fatty acid release and ↓ hepatic triglyceride synthesis","effect":"↓ TG/LDL and ↑ HDL","pearl":"Flushing improves with aspirin; can cause hyperglycemia and hyperuricemia"},{"id":"bileacid","system":"Cardiovascular","drug":"Bile acid sequestrants (cholestyramine)","target":"Bile acids in intestinal lumen","mechanism":"Bind bile acids, forcing hepatic cholesterol conversion to bile acids","effect":"↓ LDL but may ↑ triglycerides","pearl":"GI upset and impaired absorption of fat-soluble vitamins/drugs"},{"id":"pcsk9","system":"Cardiovascular","drug":"PCSK9 inhibitors (evolocumab, alirocumab)","target":"PCSK9","mechanism":"Prevent degradation of hepatic LDL receptors","effect":"Very large ↓ LDL","pearl":"Injectable therapy for familial hypercholesterolemia or inadequate statin response"},{"id":"furosemide","system":"Renal","drug":"Loop diuretics (furosemide, bumetanide, torsemide)","target":"NKCC2 in thick ascending limb","mechanism":"Block Na⁺/K⁺/2Cl⁻ reabsorption and abolish lumen-positive potential","effect":"Powerful natriuresis with ↑ urinary Ca²⁺ and Mg²⁺","pearl":"Hypokalemic metabolic alkalosis, ototoxicity, hyperuricemia"},{"id":"hctz","system":"Renal","drug":"Thiazides (hydrochlorothiazide, chlorthalidone)","target":"NCC in distal convoluted tubule","mechanism":"Block Na⁺/Cl⁻ reabsorption and indirectly ↑ Ca²⁺ reabsorption","effect":"Moderate natriuresis with ↓ urinary Ca²⁺","pearl":"Hyponatremia, hyperglycemia, hyperlipidemia, hyperuricemia and hypercalcemia"},{"id":"acetazolamide","system":"Renal","drug":"Acetazolamide","target":"Carbonic anhydrase in proximal tubule","mechanism":"↓ bicarbonate reabsorption","effect":"Bicarbonaturia and non-anion-gap metabolic acidosis","pearl":"Altitude sickness, glaucoma and idiopathic intracranial hypertension; can cause kidney stones"},{"id":"spironolactone","system":"Renal","drug":"Spironolactone / eplerenone","target":"Mineralocorticoid receptor in collecting duct","mechanism":"Aldosterone antagonism → ↓ ENaC and Na⁺/K⁺-ATPase expression","effect":"Potassium-sparing natriuresis","pearl":"Hyperkalemia; spironolactone causes gynecomastia"},{"id":"amiloride","system":"Renal","drug":"Amiloride / triamterene","target":"ENaC in collecting duct","mechanism":"Directly blocks luminal Na⁺ entry","effect":"Potassium-sparing diuresis","pearl":"Amiloride is useful in lithium-induced nephrogenic diabetes insipidus"},{"id":"mannitol","system":"Renal","drug":"Mannitol","target":"Tubular fluid osmolality","mechanism":"Filtered but not reabsorbed → osmotic water retention in tubule","effect":"Osmotic diuresis and ↓ intracranial/intraocular pressure","pearl":"Can initially expand plasma volume; avoid in heart failure and anuria"},{"id":"insulin","system":"Endocrine","drug":"Insulin","target":"Insulin receptor tyrosine kinase","mechanism":"Autophosphorylation → IRS signaling → GLUT4 translocation","effect":"↓ blood glucose and shifts K⁺ into cells","pearl":"Hypoglycemia and hypokalemia; used with glucose for acute hyperkalemia"},{"id":"metformin","system":"Endocrine","drug":"Metformin","target":"Hepatic mitochondrial complex I and AMPK-related signaling","mechanism":"↓ hepatic gluconeogenesis and ↑ insulin sensitivity","effect":"↓ fasting glucose without directly stimulating insulin","pearl":"GI upset, B12 deficiency; lactic acidosis risk in severe renal dysfunction"},{"id":"sulfonylurea","system":"Endocrine","drug":"Sulfonylureas (glipizide, glyburide)","target":"SUR1 subunit of β-cell KATP channel","mechanism":"Close KATP → depolarization → Ca²⁺ influx → insulin exocytosis","effect":"↑ endogenous insulin secretion","pearl":"Hypoglycemia and weight gain"},{"id":"meglitinide","system":"Endocrine","drug":"Meglitinides (repaglinide, nateglinide)","target":"β-cell KATP channel","mechanism":"Rapid short-acting KATP closure around meals","effect":"↓ postprandial glucose","pearl":"Shorter hypoglycemia risk than sulfonylureas"},{"id":"glp1","system":"Endocrine","drug":"GLP-1 agonists (semaglutide, liraglutide)","target":"GLP-1 receptor (Gs)","mechanism":"Glucose-dependent ↑ insulin, ↓ glucagon and slowed gastric emptying","effect":"↓ glucose with weight loss","pearl":"GI effects; avoid in patients with MEN2/medullary thyroid carcinoma history"},{"id":"dpp4","system":"Endocrine","drug":"DPP-4 inhibitors (sitagliptin)","target":"DPP-4 enzyme","mechanism":"Prevents breakdown of endogenous GLP-1/GIP","effect":"Modest glucose-dependent ↑ insulin","pearl":"Weight neutral with low hypoglycemia risk; can cause pancreatitis"},{"id":"sglt2","system":"Endocrine","drug":"SGLT2 inhibitors (empagliflozin, dapagliflozin)","target":"SGLT2 in proximal tubule","mechanism":"Blocks renal glucose and sodium reabsorption","effect":"Glucosuria/natriuresis with HF and CKD benefit","pearl":"Genital mycotic infections and euglycemic ketoacidosis"},{"id":"tzd","system":"Endocrine","drug":"Thiazolidinediones (pioglitazone)","target":"PPAR-γ nuclear receptor","mechanism":"Changes transcription to improve insulin sensitivity","effect":"↓ peripheral insulin resistance","pearl":"Weight gain, edema, fractures; can worsen heart failure"},{"id":"acarbose","system":"Endocrine","drug":"α-Glucosidase inhibitors (acarbose)","target":"Intestinal brush-border α-glucosidase","mechanism":"Delays carbohydrate digestion and absorption","effect":"↓ postprandial glucose","pearl":"Flatulence/diarrhea; treat hypoglycemia with glucose rather than sucrose"},{"id":"levothyroxine","system":"Endocrine","drug":"Levothyroxine","target":"Nuclear thyroid hormone receptor after T4→T3 conversion","mechanism":"Thyroid receptor alters gene transcription","effect":"Restores thyroid hormone activity","pearl":"Take fasting; overtreatment causes atrial fibrillation and bone loss"},{"id":"methimazole","system":"Endocrine","drug":"Methimazole","target":"Thyroid peroxidase","mechanism":"Blocks iodine organification and coupling","effect":"↓ new thyroid hormone synthesis","pearl":"Agranulocytosis; avoid in first trimester"},{"id":"ptu","system":"Endocrine","drug":"Propylthiouracil","target":"Thyroid peroxidase plus peripheral 5′-deiodinase","mechanism":"Blocks thyroid hormone synthesis and T4→T3 conversion","effect":"Faster reduction in active T3","pearl":"Preferred in first trimester and thyroid storm; severe hepatotoxicity risk"},{"id":"iodide","system":"Endocrine","drug":"High-dose iodide (SSKI, Lugol solution)","target":"Thyroid iodide organification/release","mechanism":"Acute Wolff-Chaikoff effect suppresses hormone synthesis and release","effect":"Rapidly decreases thyroid hormone release and gland vascularity","pearl":"Give after a thionamide in thyroid storm"},{"id":"glucocorticoid","system":"Endocrine","drug":"Glucocorticoids (prednisone, dexamethasone)","target":"Intracellular glucocorticoid receptor","mechanism":"Changes transcription; ↓ NF-κB and phospholipase A2 signaling","effect":"Broad anti-inflammatory and immunosuppressive action","pearl":"Hyperglycemia, osteoporosis, infection and adrenal suppression; taper after prolonged use"},{"id":"desmopressin","system":"Endocrine","drug":"Desmopressin","target":"V2 receptor (Gs) in collecting duct","mechanism":"↑ cAMP → aquaporin-2 insertion","effect":"↑ free-water reabsorption; also ↑ vWF and factor VIII","pearl":"Treats central DI and some cases of von Willebrand disease"},{"id":"conivaptan","system":"Endocrine","drug":"Vaptans (tolvaptan, conivaptan)","target":"V2 receptors (tolvaptan) or V1a/V2 (conivaptan)","mechanism":"ADH receptor antagonism","effect":"Free-water excretion without major sodium loss","pearl":"Used for selected euvolemic/hypervolemic hyponatremia"},{"id":"bisphosphonate","system":"Endocrine","drug":"Bisphosphonates (alendronate)","target":"Farnesyl pyrophosphate synthase in osteoclasts","mechanism":"Bind hydroxyapatite and impair osteoclast function/apoptosis","effect":"↓ bone resorption","pearl":"Esophagitis, osteonecrosis of jaw and atypical femoral fractures"},{"id":"denosumab","system":"Endocrine","drug":"Denosumab","target":"RANK ligand","mechanism":"Monoclonal antibody blocks osteoclast differentiation","effect":"↓ bone resorption","pearl":"Hypocalcemia and rebound vertebral fractures if abruptly stopped"},{"id":"teriparatide","system":"Endocrine","drug":"Teriparatide / abaloparatide","target":"PTH1 receptor","mechanism":"Intermittent PTH receptor stimulation favors osteoblast activity","effect":"Anabolic bone formation","pearl":"Intermittent PTH is anabolic; continuous excess is catabolic"},{"id":"raloxifene","system":"Endocrine","drug":"Raloxifene","target":"Estrogen receptors as a selective modulator","mechanism":"Estrogen agonist in bone, antagonist in breast/uterus","effect":"↓ bone resorption without stimulating breast/endometrium","pearl":"Increases venous thromboembolism risk"},{"id":"tamoxifen","system":"Endocrine","drug":"Tamoxifen","target":"Estrogen receptors as a selective modulator","mechanism":"Antagonist in breast; partial agonist in endometrium and bone","effect":"Blocks ER-positive breast cancer growth","pearl":"Endometrial cancer and VTE risk"},{"id":"finasteride","system":"Endocrine","drug":"Finasteride / dutasteride","target":"5α-reductase","mechanism":"↓ conversion of testosterone to DHT","effect":"Shrinks prostate and slows androgenic hair loss","pearl":"Sexual dysfunction; PSA falls during therapy"},{"id":"flutamide","system":"Endocrine","drug":"Androgen receptor antagonists (flutamide, bicalutamide)","target":"Androgen receptor","mechanism":"Competitive blockade of androgen signaling","effect":"↓ androgen-driven prostate cancer activity","pearl":"Gynecomastia and hepatotoxicity"},{"id":"leuprolide","system":"Endocrine","drug":"GnRH agonists (leuprolide)","target":"Pituitary GnRH receptors","mechanism":"Continuous stimulation causes receptor downregulation after an initial flare","effect":"↓ LH/FSH and sex steroids after initial increase","pearl":"Initial tumor flare in prostate cancer; prevent with an androgen blocker"},{"id":"clomiphene","system":"Endocrine","drug":"Clomiphene","target":"Estrogen receptors in hypothalamus","mechanism":"Blocks estrogen negative feedback → ↑ GnRH/LH/FSH","effect":"Induces ovulation","pearl":"Risk of multiple gestation"},{"id":"heparin","system":"Hematology","drug":"Unfractionated heparin","target":"Antithrombin III","mechanism":"Accelerates antithrombin inhibition of thrombin and factor Xa","effect":"Immediate anticoagulation","pearl":"Monitor aPTT; HIT risk; protamine reverses"},{"id":"lmwh","system":"Hematology","drug":"LMWH (enoxaparin)","target":"Antithrombin with predominant anti-Xa activity","mechanism":"Short heparin chains preferentially inhibit factor Xa","effect":"Predictable anticoagulation","pearl":"Lower HIT risk; renal clearance; only partially reversed by protamine"},{"id":"fondaparinux","system":"Hematology","drug":"Fondaparinux","target":"Antithrombin-mediated factor Xa inhibition","mechanism":"Synthetic pentasaccharide selectively enhances anti-Xa activity","effect":"Anticoagulation without direct thrombin inhibition","pearl":"Very low HIT risk; renal clearance"},{"id":"warfarin","system":"Hematology","drug":"Warfarin","target":"Vitamin K epoxide reductase","mechanism":"↓ γ-carboxylation of factors II, VII, IX, X and proteins C/S","effect":"Delayed anticoagulation monitored with PT/INR","pearl":"Early protein C depletion causes transient hypercoagulability; teratogenic"},{"id":"apixaban","system":"Hematology","drug":"Direct factor Xa inhibitors (apixaban, rivaroxaban)","target":"Factor Xa active site","mechanism":"Direct competitive factor Xa inhibition","effect":"Predictable oral anticoagulation","pearl":"Andexanet alfa reverses factor Xa inhibitors"},{"id":"dabigatran","system":"Hematology","drug":"Dabigatran","target":"Thrombin (factor IIa)","mechanism":"Direct thrombin inhibition","effect":"Oral anticoagulation independent of antithrombin","pearl":"Idarucizumab is the specific reversal agent"},{"id":"argatroban","system":"Hematology","drug":"Argatroban / bivalirudin","target":"Thrombin directly","mechanism":"Parenteral direct thrombin inhibition","effect":"Anticoagulation without heparin","pearl":"Useful in heparin-induced thrombocytopenia"},{"id":"aspirin","system":"Hematology","drug":"Aspirin","target":"Platelet COX-1","mechanism":"Irreversible acetylation → ↓ thromboxane A₂","effect":"↓ platelet aggregation for platelet lifespan","pearl":"GI bleeding, tinnitus and Reye syndrome in children with viral illness"},{"id":"clopidogrel","system":"Hematology","drug":"P2Y12 inhibitors (clopidogrel, prasugrel, ticagrelor)","target":"Platelet P2Y12 ADP receptor","mechanism":"Blocks ADP-mediated activation of GPIIb/IIIa","effect":"↓ platelet aggregation","pearl":"Clopidogrel is a CYP2C19-activated prodrug"},{"id":"gp2b3a","system":"Hematology","drug":"GPIIb/IIIa inhibitors (abciximab, eptifibatide)","target":"Platelet GPIIb/IIIa fibrinogen receptor","mechanism":"Blocks fibrinogen bridging between platelets","effect":"Profound inhibition of final common aggregation pathway","pearl":"Bleeding and thrombocytopenia"},{"id":"dipyridamole","system":"Hematology","drug":"Dipyridamole","target":"Platelet phosphodiesterase and adenosine uptake","mechanism":"↑ platelet cAMP and extracellular adenosine","effect":"↓ platelet aggregation and vasodilation","pearl":"Used with aspirin in selected stroke prevention regimens"},{"id":"alteplase","system":"Hematology","drug":"Thrombolytics (alteplase, tenecteplase)","target":"Fibrin-bound plasminogen","mechanism":"Converts plasminogen to plasmin","effect":"Lyses formed fibrin thrombi","pearl":"Major risk is intracranial hemorrhage"},{"id":"aminocaproic","system":"Hematology","drug":"Aminocaproic acid / tranexamic acid","target":"Plasminogen activation / plasmin binding","mechanism":"Antifibrinolytic blockade of plasmin activity","effect":"Stabilizes fibrin clots","pearl":"Used to control excessive fibrinolysis"},{"id":"epoetin","system":"Hematology","drug":"Epoetin alfa","target":"Erythropoietin receptor on erythroid precursors","mechanism":"JAK2/STAT signaling stimulates erythropoiesis","effect":"↑ RBC production","pearl":"Hypertension and thrombosis; ensure adequate iron"},{"id":"filgrastim","system":"Hematology","drug":"Filgrastim (G-CSF)","target":"G-CSF receptor on neutrophil precursors","mechanism":"Stimulates granulocyte proliferation and maturation","effect":"↑ neutrophil count","pearl":"Bone pain is common"},{"id":"ppi","system":"GI","drug":"Proton pump inhibitors (omeprazole, pantoprazole)","target":"H⁺/K⁺-ATPase in parietal cells","mechanism":"Irreversible inhibition of active proton pumps","effect":"Profound gastric acid suppression","pearl":"Hypomagnesemia, B12 deficiency and C. difficile risk"},{"id":"h2","system":"GI","drug":"H2 blockers (famotidine, cimetidine)","target":"H2 receptor (Gs) on parietal cells","mechanism":"Blocks histamine-driven cAMP signaling","effect":"↓ gastric acid secretion, especially nocturnal","pearl":"Cimetidine inhibits CYP450 and causes gynecomastia"},{"id":"misoprostol","system":"GI","drug":"Misoprostol","target":"Prostaglandin EP3 receptors","mechanism":"PGE1 analog ↓ acid and ↑ mucus/bicarbonate","effect":"Protects gastric mucosa from NSAID injury","pearl":"Causes uterine contraction; contraindicated in pregnancy unless used intentionally for obstetric indications"},{"id":"sucralfate","system":"GI","drug":"Sucralfate","target":"Exposed proteins at ulcer base","mechanism":"Polymerizes in acidic pH into a protective barrier","effect":"Local ulcer protection","pearl":"Needs an acidic environment; can impair absorption of other drugs"},{"id":"ondansetron","system":"GI","drug":"Ondansetron","target":"5-HT3 ligand-gated ion channels","mechanism":"Blocks serotonin signaling in vagal afferents and area postrema","effect":"Potent antiemesis","pearl":"QT prolongation and constipation"},{"id":"metoclopramide","system":"GI","drug":"Metoclopramide","target":"D2 receptors in CTZ and myenteric plexus","mechanism":"D2 antagonism increases acetylcholine release in gut","effect":"Antiemesis and faster gastric emptying","pearl":"Extrapyramidal symptoms and tardive dyskinesia"},{"id":"prochlorperazine","system":"GI","drug":"Prochlorperazine","target":"D2 receptors in chemoreceptor trigger zone","mechanism":"Central dopamine antagonism","effect":"Antiemetic effect","pearl":"Can cause extrapyramidal symptoms and hyperprolactinemia"},{"id":"loperamide","system":"GI","drug":"Loperamide","target":"Peripheral μ-opioid receptors in myenteric plexus","mechanism":"↓ propulsive peristalsis with negligible CNS entry","effect":"↑ intestinal transit time","pearl":"Avoid in invasive/inflammatory colitis; massive doses can cause cardiac toxicity"},{"id":"lactulose","system":"GI","drug":"Lactulose","target":"Colonic osmotic environment and ammonia equilibrium","mechanism":"Nonabsorbable sugar acidifies colon, trapping NH₃ as NH₄⁺","effect":"Osmotic laxation and ↓ ammonia absorption","pearl":"Treats hepatic encephalopathy"},{"id":"octreotide","system":"GI","drug":"Octreotide","target":"Somatostatin receptors","mechanism":"Inhibits release of many GI and endocrine hormones","effect":"↓ portal/splanchnic flow and secretory diarrhea","pearl":"Used for variceal bleeding and carcinoid/VIPoma symptoms"},{"id":"saba","system":"Respiratory","drug":"SABA (albuterol)","target":"β2 receptors","mechanism":"↑ cAMP in bronchial smooth muscle","effect":"Rapid bronchodilation","pearl":"Rescue medication; tremor and hypokalemia"},{"id":"laba","system":"Respiratory","drug":"LABA (salmeterol, formoterol)","target":"β2 receptors with prolonged occupancy","mechanism":"Sustained β2 agonism","effect":"Long-acting bronchodilation","pearl":"In asthma, use with an inhaled corticosteroid rather than alone"},{"id":"ics","system":"Respiratory","drug":"Inhaled corticosteroids (budesonide, fluticasone)","target":"Intracellular glucocorticoid receptor in airway cells","mechanism":"↓ inflammatory gene transcription and eosinophil recruitment","effect":"↓ airway inflammation and exacerbations","pearl":"Oral candidiasis and dysphonia; rinse mouth after use"},{"id":"montelukast","system":"Respiratory","drug":"Montelukast / zafirlukast","target":"CysLT1 leukotriene receptor","mechanism":"Blocks LTD4-mediated bronchoconstriction","effect":"↓ bronchospasm and airway inflammation","pearl":"Useful in aspirin-exacerbated and exercise-induced asthma; neuropsychiatric warning"},{"id":"zileuton","system":"Respiratory","drug":"Zileuton","target":"5-lipoxygenase","mechanism":"Blocks leukotriene synthesis","effect":"↓ leukotriene-mediated bronchoconstriction","pearl":"Hepatotoxicity; monitor liver enzymes"},{"id":"omalizumab","system":"Respiratory","drug":"Omalizumab","target":"Free IgE","mechanism":"Prevents IgE binding to FcεRI on mast cells/basophils","effect":"↓ allergic mast-cell activation","pearl":"Risk of anaphylaxis after injection"},{"id":"mepolizumab","system":"Respiratory","drug":"Anti-IL-5 biologics (mepolizumab, reslizumab)","target":"IL-5 or IL-5 receptor pathway","mechanism":"Suppresses eosinophil survival and activation","effect":"↓ eosinophilic asthma exacerbations","pearl":"Reserved for severe eosinophilic asthma"},{"id":"theophylline","system":"Respiratory","drug":"Theophylline","target":"Phosphodiesterases and adenosine receptors","mechanism":"↑ cAMP plus adenosine antagonism","effect":"Bronchodilation and CNS stimulation","pearl":"Narrow therapeutic index: seizures and arrhythmias"},{"id":"ssri","system":"Psychiatry","drug":"SSRIs (fluoxetine, sertraline, escitalopram)","target":"Serotonin transporter (SERT)","mechanism":"Blocks presynaptic serotonin reuptake","effect":"↑ synaptic serotonin","pearl":"Sexual dysfunction, GI upset, SIADH and serotonin syndrome"},{"id":"snri","system":"Psychiatry","drug":"SNRIs (venlafaxine, duloxetine)","target":"SERT and NET","mechanism":"Dual serotonin/norepinephrine reuptake blockade","effect":"↑ serotonergic and noradrenergic transmission","pearl":"Can raise BP; duloxetine is useful for neuropathic pain"},{"id":"tca","system":"Psychiatry","drug":"TCAs (amitriptyline, nortriptyline, imipramine)","target":"SERT/NET plus muscarinic, H1, α1 and cardiac Na⁺ channels","mechanism":"Monoamine reuptake inhibition with broad receptor/channel blockade","effect":"Antidepressant effect plus sedation/anticholinergic effects","pearl":"Overdose → wide QRS and arrhythmia; treat with sodium bicarbonate"},{"id":"maoi","system":"Psychiatry","drug":"MAO inhibitors (phenelzine, tranylcypromine)","target":"Monoamine oxidase A/B","mechanism":"Blocks degradation of serotonin, norepinephrine and dopamine","effect":"↑ monoamine stores","pearl":"Tyramine can cause hypertensive crisis; dangerous serotonin interactions"},{"id":"bupropion","system":"Psychiatry","drug":"Bupropion","target":"NET and DAT","mechanism":"Norepinephrine/dopamine reuptake inhibition","effect":"Antidepressant and smoking-cessation benefit","pearl":"No sexual dysfunction; lowers seizure threshold"},{"id":"mirtazapine","system":"Psychiatry","drug":"Mirtazapine","target":"Presynaptic α2 plus 5-HT2/5-HT3 and H1 receptors","mechanism":"α2 antagonism increases monoamine release; H1 blockade sedates","effect":"Antidepressant action with appetite stimulation","pearl":"Useful when depression coexists with insomnia and weight loss"},{"id":"trazodone","system":"Psychiatry","drug":"Trazodone","target":"5-HT2A, α1 and H1 receptors","mechanism":"Serotonin receptor antagonism with weak SERT inhibition","effect":"Sedation and antidepressant action","pearl":"Priapism and orthostatic hypotension"},{"id":"buspirone","system":"Psychiatry","drug":"Buspirone","target":"5-HT1A receptor","mechanism":"Partial 5-HT1A agonism","effect":"Anxiolysis without major sedation","pearl":"No dependence or respiratory depression; delayed onset"},{"id":"benzodiazepine","system":"Psychiatry","drug":"Benzodiazepines","target":"GABA-A receptor benzodiazepine site","mechanism":"↑ frequency of Cl⁻ channel opening in presence of GABA","effect":"Anxiolysis, sedation, anticonvulsant effect","pearl":"Flumazenil reverses but can precipitate seizures"},{"id":"barbiturate","system":"Psychiatry","drug":"Barbiturates","target":"GABA-A receptor barbiturate site","mechanism":"↑ duration of Cl⁻ channel opening; direct opening at high doses","effect":"Deep CNS depression","pearl":"Respiratory depression and CYP induction; no ceiling effect"},{"id":"lithium","system":"Psychiatry","drug":"Lithium","target":"Inositol monophosphatase and GSK-3 signaling","mechanism":"Dampens phosphatidylinositol second-messenger signaling","effect":"Mood stabilization","pearl":"Tremor, hypothyroidism, nephrogenic DI and Ebstein anomaly; NSAIDs raise levels"},{"id":"valproatepsych","system":"Psychiatry","drug":"Valproate (mood stabilizer)","target":"Na⁺ channels and GABA metabolism","mechanism":"↑ GABA and stabilizes inactivated Na⁺ channels","effect":"Mood stabilization and seizure control","pearl":"Hepatotoxicity, pancreatitis and neural tube defects"},{"id":"carbamazepinepsych","system":"Psychiatry","drug":"Carbamazepine (mood stabilizer)","target":"Voltage-gated Na⁺ channels","mechanism":"Stabilizes inactive Na⁺ channels","effect":"Mood stabilization and antiepileptic action","pearl":"Agranulocytosis, SIADH, SJS and CYP induction"},{"id":"typical","system":"Psychiatry","drug":"Typical antipsychotics (haloperidol, fluphenazine)","target":"D2 receptors","mechanism":"High-affinity dopamine D2 antagonism","effect":"↓ positive psychotic symptoms","pearl":"EPS, hyperprolactinemia, tardive dyskinesia and NMS"},{"id":"atypical","system":"Psychiatry","drug":"Atypical antipsychotics (risperidone, olanzapine, quetiapine)","target":"D2 and 5-HT2A receptors","mechanism":"Combined dopamine and serotonin antagonism","effect":"Controls positive symptoms with less EPS than high-potency typicals","pearl":"Metabolic syndrome; risperidone raises prolactin"},{"id":"clozapine","system":"Psychiatry","drug":"Clozapine","target":"D4/D2 and 5-HT2A receptors","mechanism":"Loose D2 binding with broad serotonergic antagonism","effect":"Effective for treatment-resistant schizophrenia","pearl":"Agranulocytosis, myocarditis and seizures; requires ANC monitoring"},{"id":"levodopa","system":"Neurology","drug":"Levodopa / carbidopa","target":"Dopamine synthesis in surviving nigrostriatal neurons","mechanism":"Levodopa crosses BBB; carbidopa blocks peripheral DOPA decarboxylase","effect":"↑ central dopamine","pearl":"Dyskinesia, hallucinations and on-off fluctuations"},{"id":"pramipexole","system":"Neurology","drug":"Dopamine agonists (pramipexole, ropinirole)","target":"D2/D3 receptors","mechanism":"Direct postsynaptic dopamine receptor agonism","effect":"Improves parkinsonian motor symptoms","pearl":"Impulse-control disorders and sleep attacks"},{"id":"selegiline","system":"Neurology","drug":"Selegiline / rasagiline","target":"MAO-B","mechanism":"↓ central dopamine breakdown","effect":"Prolongs dopamine action","pearl":"At high doses selectivity can be lost, increasing interaction risk"},{"id":"entacapone","system":"Neurology","drug":"Entacapone / tolcapone","target":"COMT","mechanism":"↓ levodopa metabolism to 3-O-methyldopa","effect":"Prolongs levodopa effect","pearl":"Tolcapone can cause severe hepatotoxicity"},{"id":"amantadine","system":"Neurology","drug":"Amantadine","target":"NMDA receptors and dopamine handling","mechanism":"Weak NMDA antagonism plus ↑ dopamine release/↓ reuptake","effect":"Modest antiparkinsonian effect and ↓ dyskinesia","pearl":"Livedo reticularis and ankle edema"},{"id":"benztropine","system":"Neurology","drug":"Benztropine / trihexyphenidyl","target":"Central muscarinic receptors","mechanism":"Reduces striatal cholinergic tone","effect":"Improves tremor/rigidity and acute dystonia","pearl":"Worsens tardive dyskinesia and causes anticholinergic effects"},{"id":"phenytoin","system":"Neurology","drug":"Phenytoin / fosphenytoin","target":"Voltage-gated Na⁺ channels","mechanism":"Use-dependent prolongation of inactivated Na⁺ state","effect":"Suppresses high-frequency neuronal firing","pearl":"Gingival hyperplasia, hirsutism, ataxia and CYP induction; nonlinear kinetics"},{"id":"carbamazepine","system":"Neurology","drug":"Carbamazepine","target":"Voltage-gated Na⁺ channels","mechanism":"Use-dependent stabilization of inactive Na⁺ channels","effect":"Controls focal seizures and trigeminal neuralgia","pearl":"Agranulocytosis, SIADH and SJS associated with HLA-B*15:02"},{"id":"valproate","system":"Neurology","drug":"Valproate","target":"Na⁺ channels and GABA transaminase","mechanism":"↑ GABA availability plus Na⁺ channel inactivation","effect":"Broad-spectrum seizure control","pearl":"Hepatotoxicity, pancreatitis and neural tube defects"},{"id":"lamotrigine","system":"Neurology","drug":"Lamotrigine","target":"Voltage-gated Na⁺ channels and glutamate release","mechanism":"Stabilizes inactive Na⁺ channels and ↓ glutamate release","effect":"Broad-spectrum seizure control and mood stabilization","pearl":"Stevens-Johnson syndrome; titrate slowly"},{"id":"levetiracetam","system":"Neurology","drug":"Levetiracetam","target":"SV2A synaptic vesicle protein","mechanism":"Modulates synaptic neurotransmitter release","effect":"Broad-spectrum seizure control","pearl":"Few drug interactions; irritability and mood changes"},{"id":"ethosuximide","system":"Neurology","drug":"Ethosuximide","target":"T-type Ca²⁺ channels in thalamus","mechanism":"Blocks thalamic oscillatory Ca²⁺ currents","effect":"Controls absence seizures","pearl":"GI upset and fatigue; classically first-line for pure absence seizures"},{"id":"topiramate","system":"Neurology","drug":"Topiramate","target":"Na⁺ channels, GABA-A, AMPA/kainate and carbonic anhydrase","mechanism":"Multiple actions reduce excitatory firing","effect":"Seizure control and migraine prevention","pearl":"Cognitive slowing, kidney stones, weight loss and acute angle-closure glaucoma"},{"id":"gabapentin","system":"Neurology","drug":"Gabapentin / pregabalin","target":"α2δ subunit of voltage-gated Ca²⁺ channels","mechanism":"↓ presynaptic Ca²⁺ influx","effect":"↓ excitatory transmitter release and neuropathic pain","pearl":"Sedation, dizziness and edema; renal clearance"},{"id":"donepezil","system":"Neurology","drug":"Donepezil / rivastigmine / galantamine","target":"Central acetylcholinesterase","mechanism":"↑ cortical acetylcholine","effect":"Modest symptomatic benefit in Alzheimer disease","pearl":"GI cholinergic effects and bradycardia"},{"id":"memantine","system":"Neurology","drug":"Memantine","target":"NMDA receptor open channel","mechanism":"Limits pathologic glutamate excitotoxicity","effect":"Symptomatic benefit in moderate-severe Alzheimer disease","pearl":"Dizziness and confusion"},{"id":"sumatriptan","system":"Neurology","drug":"Triptans (sumatriptan)","target":"5-HT1B/1D receptors","mechanism":"Cranial vasoconstriction and ↓ CGRP/substance P release","effect":"Aborts acute migraine","pearl":"Avoid in coronary/cerebrovascular disease because of vasospasm"},{"id":"cgrp","system":"Neurology","drug":"CGRP-pathway drugs (erenumab, rimegepant)","target":"CGRP receptor or CGRP peptide","mechanism":"Blocks CGRP-mediated trigeminovascular signaling","effect":"Migraine prevention or acute treatment depending on agent","pearl":"Constipation can occur with receptor antibodies; gepants do not cause vasoconstriction"},{"id":"morphine","system":"Pain","drug":"μ-Opioid agonists (morphine, fentanyl)","target":"μ-opioid receptor (Gi)","mechanism":"↓ presynaptic Ca²⁺ and ↑ postsynaptic K⁺ conductance","effect":"Analgesia, sedation, respiratory depression, miosis and constipation","pearl":"Tolerance develops to most effects except constipation and miosis"},{"id":"naloxone","system":"Pain","drug":"Naloxone","target":"μ-opioid receptor","mechanism":"Competitive opioid receptor antagonism","effect":"Rapid reversal of opioid respiratory depression","pearl":"Short half-life; repeated dosing may be required"},{"id":"naltrexone","system":"Pain","drug":"Naltrexone","target":"Opioid receptors","mechanism":"Long-acting competitive antagonism","effect":"Reduces opioid/alcohol reward","pearl":"Patient must be opioid-free before initiation"},{"id":"nsaid","system":"Pain","drug":"Nonselective NSAIDs (ibuprofen, naproxen)","target":"COX-1 and COX-2","mechanism":"Reversible cyclooxygenase inhibition","effect":"Analgesic, antipyretic and anti-inflammatory effect","pearl":"GI ulcers, renal injury and platelet effects"},{"id":"celecoxib","system":"Pain","drug":"Celecoxib","target":"COX-2 selectively","mechanism":"Selective inhibition of inducible prostaglandin synthesis","effect":"Anti-inflammatory effect with less gastric/platelet toxicity","pearl":"Higher thrombotic risk; caution with sulfonamide allergy"},{"id":"acetaminophen","system":"Pain","drug":"Acetaminophen","target":"Central prostaglandin synthesis","mechanism":"Predominantly central cyclooxygenase inhibition","effect":"Analgesia and antipyresis","pearl":"Overdose → NAPQI hepatotoxicity; treat with N-acetylcysteine"},{"id":"localanesthetic","system":"Pain","drug":"Local anesthetics (lidocaine, bupivacaine)","target":"Intracellular voltage-gated Na⁺ channels","mechanism":"Use-dependent Na⁺ channel blockade","effect":"Blocks pain conduction before motor function","pearl":"Acidic infected tissue reduces efficacy; bupivacaine is highly cardiotoxic"},{"id":"succinylcholine","system":"Pain","drug":"Succinylcholine","target":"Nicotinic Nm receptor","mechanism":"Persistent depolarizing agonism → phase I then desensitization","effect":"Rapid skeletal muscle paralysis","pearl":"Hyperkalemia, malignant hyperthermia and prolonged apnea with pseudocholinesterase deficiency"},{"id":"rocuronium","system":"Pain","drug":"Nondepolarizing paralytics (rocuronium, vecuronium)","target":"Nicotinic Nm receptor","mechanism":"Competitive antagonism at the motor end plate","effect":"Flaccid skeletal muscle paralysis","pearl":"Rocuronium/vecuronium can be reversed rapidly with sugammadex"},{"id":"dantrolene","system":"Pain","drug":"Dantrolene","target":"Ryanodine receptor RyR1 in skeletal muscle","mechanism":"↓ Ca²⁺ release from sarcoplasmic reticulum","effect":"Reduces skeletal muscle contraction and heat generation","pearl":"Treats malignant hyperthermia and neuroleptic malignant syndrome"},{"id":"propofol","system":"Pain","drug":"Propofol","target":"GABA-A receptors","mechanism":"Enhances inhibitory GABA-A transmission","effect":"Rapid induction and recovery from anesthesia","pearl":"Hypotension, respiratory depression and propofol infusion syndrome; no analgesia"},{"id":"ketamine","system":"Pain","drug":"Ketamine","target":"NMDA receptor","mechanism":"Noncompetitive NMDA antagonism","effect":"Dissociative anesthesia with analgesia","pearl":"↑ HR/BP, bronchodilation and emergence phenomena"},{"id":"etomidate","system":"Pain","drug":"Etomidate","target":"GABA-A receptors","mechanism":"Enhances GABAergic inhibition","effect":"Rapid induction with minimal cardiovascular depression","pearl":"Adrenal suppression via 11β-hydroxylase inhibition"},{"id":"penicillin","system":"Antimicrobial","drug":"Penicillins","target":"Penicillin-binding proteins (transpeptidases)","mechanism":"Block peptidoglycan cross-linking","effect":"Bactericidal cell-wall lysis in dividing organisms","pearl":"Hypersensitivity; β-lactamases are an important resistance mechanism"},{"id":"nafcillin","system":"Antimicrobial","drug":"Nafcillin / oxacillin / dicloxacillin","target":"PBPs with resistance to staphylococcal penicillinase","mechanism":"β-lactam inhibition of cell-wall cross-linking","effect":"Bactericidal activity against MSSA","pearl":"Preferred classic anti-staphylococcal penicillins for MSSA"},{"id":"ampicillin","system":"Antimicrobial","drug":"Ampicillin / amoxicillin","target":"PBPs","mechanism":"Aminopenicillin inhibition of cell-wall synthesis","effect":"Expanded gram-positive and selected gram-negative coverage","pearl":"Ampicillin covers Listeria and Enterococcus; amoxicillin can cause rash with EBV"},{"id":"piptazo","system":"Antimicrobial","drug":"Piperacillin-tazobactam","target":"PBPs plus β-lactamase inhibition","mechanism":"Antipseudomonal penicillin protected from many β-lactamases","effect":"Broad gram-positive, gram-negative and anaerobic coverage","pearl":"High-yield broad-spectrum antipseudomonal β-lactam combination"},{"id":"cephalosporin","system":"Antimicrobial","drug":"Cephalosporins","target":"PBPs","mechanism":"β-lactam inhibition of peptidoglycan cross-linking","effect":"Bactericidal activity with spectrum changing by generation","pearl":"Ceftriaxone: meningitis/gonorrhea; ceftazidime/cefepime: Pseudomonas"},{"id":"carbapenem","system":"Antimicrobial","drug":"Carbapenems (meropenem, imipenem)","target":"PBPs","mechanism":"Broad β-lactam cell-wall inhibition resistant to many β-lactamases","effect":"Very broad bactericidal coverage","pearl":"Imipenem is given with cilastatin; carbapenems can cause seizures"},{"id":"aztreonam","system":"Antimicrobial","drug":"Aztreonam","target":"PBP3 of aerobic gram-negative bacteria","mechanism":"Monobactam cell-wall inhibition","effect":"Gram-negative aerobic bactericidal coverage","pearl":"Useful in severe penicillin allergy; no gram-positive or anaerobic activity"},{"id":"vancomycin","system":"Antimicrobial","drug":"Vancomycin","target":"D-Ala-D-Ala termini of peptidoglycan precursors","mechanism":"Blocks cell-wall elongation/cross-linking by binding substrate","effect":"Bactericidal gram-positive activity including MRSA","pearl":"Nephrotoxicity and infusion flushing; resistance replaces D-Ala-D-Ala with D-Ala-D-Lac"},{"id":"daptomycin","system":"Antimicrobial","drug":"Daptomycin","target":"Gram-positive bacterial cell membrane","mechanism":"Membrane insertion → depolarization","effect":"Rapid bactericidal killing of MRSA/VRE","pearl":"Inactivated by pulmonary surfactant; do not use for pneumonia"},{"id":"macrolide","system":"Antimicrobial","drug":"Macrolides (azithromycin, clarithromycin, erythromycin)","target":"50S ribosomal subunit","mechanism":"Blocks translocation","effect":"Bacteriostatic atypical/respiratory coverage","pearl":"QT prolongation; erythro/clarithromycin inhibit CYP450"},{"id":"tetracycline","system":"Antimicrobial","drug":"Tetracyclines (doxycycline)","target":"30S ribosomal subunit","mechanism":"Blocks aminoacyl-tRNA docking","effect":"Bacteriostatic coverage of atypicals, Rickettsia and spirochetes","pearl":"Photosensitivity, tooth discoloration; chelated by calcium/iron"},{"id":"aminoglycoside","system":"Antimicrobial","drug":"Aminoglycosides (gentamicin, amikacin)","target":"30S ribosomal subunit","mechanism":"Irreversible binding causes mRNA misreading; oxygen-dependent uptake","effect":"Bactericidal aerobic gram-negative activity","pearl":"Nephrotoxicity, ototoxicity and neuromuscular blockade; ineffective against anaerobes"},{"id":"clindamycin","system":"Antimicrobial","drug":"Clindamycin","target":"50S ribosomal subunit","mechanism":"Blocks peptide translocation and toxin production","effect":"Anaerobic gram-positive/selected anaerobic activity","pearl":"Classic association with C. difficile colitis"},{"id":"linezolid","system":"Antimicrobial","drug":"Linezolid","target":"50S initiation complex","mechanism":"Prevents formation of the 70S initiation complex","effect":"Activity against MRSA and VRE","pearl":"Thrombocytopenia, optic neuropathy and serotonin syndrome"},{"id":"chloramphenicol","system":"Antimicrobial","drug":"Chloramphenicol","target":"50S peptidyl transferase","mechanism":"Blocks peptide bond formation","effect":"Broad bacteriostatic effect","pearl":"Aplastic anemia and gray baby syndrome"},{"id":"fluoroquinolone","system":"Antimicrobial","drug":"Fluoroquinolones (ciprofloxacin, levofloxacin)","target":"DNA gyrase and topoisomerase IV","mechanism":"Blocks bacterial DNA supercoiling/separation","effect":"Bactericidal gram-negative and atypical activity","pearl":"Tendon injury, QT prolongation, neuropathy; chelated by cations"},{"id":"tmpsmx","system":"Antimicrobial","drug":"TMP-SMX","target":"Dihydropteroate synthase + dihydrofolate reductase","mechanism":"Sequential blockade of bacterial folate synthesis","effect":"Bactericidal combination","pearl":"Hyperkalemia, marrow suppression, SJS and hemolysis in G6PD deficiency"},{"id":"metronidazole","system":"Antimicrobial","drug":"Metronidazole","target":"Microbial DNA after nitro-group reduction","mechanism":"Anaerobic reduction creates DNA-damaging radicals","effect":"Kills anaerobes and several protozoa","pearl":"Metallic taste and peripheral neuropathy; avoid alcohol because of a disulfiram-like reaction"},{"id":"rifampin","system":"Antimicrobial","drug":"Rifampin","target":"Bacterial DNA-dependent RNA polymerase","mechanism":"Blocks transcription initiation","effect":"Bactericidal antimycobacterial activity","pearl":"Orange body fluids and strong CYP induction"},{"id":"isoniazid","system":"Antimicrobial","drug":"Isoniazid","target":"Mycolic acid synthesis after KatG activation","mechanism":"Inhibits mycobacterial mycolic acid production","effect":"Bactericidal against replicating tuberculosis","pearl":"Peripheral neuropathy from B6 deficiency; give pyridoxine"},{"id":"pyrazinamide","system":"Antimicrobial","drug":"Pyrazinamide","target":"Mycobacterial metabolism in acidic phagolysosomes","mechanism":"Converted to pyrazinoic acid and active in acidic intracellular sites","effect":"Kills dormant intracellular mycobacteria","pearl":"Hyperuricemia and hepatotoxicity"},{"id":"ethambutol","system":"Antimicrobial","drug":"Ethambutol","target":"Arabinosyl transferase","mechanism":"Blocks arabinogalactan polymerization","effect":"Bacteriostatic antimycobacterial effect","pearl":"Optic neuritis with red-green color discrimination loss"},{"id":"acyclovir","system":"Antiviral","drug":"Acyclovir / valacyclovir","target":"Viral DNA polymerase after viral thymidine kinase activation","mechanism":"Guanosine analog terminates viral DNA chains","effect":"Inhibits HSV and VZV replication","pearl":"Crystalline nephropathy; hydrate; TK mutation causes resistance"},{"id":"ganciclovir","system":"Antiviral","drug":"Ganciclovir / valganciclovir","target":"CMV DNA polymerase after UL97 kinase activation","mechanism":"Guanosine analog inhibits viral DNA synthesis","effect":"Treats CMV disease","pearl":"Major toxicity is bone-marrow suppression"},{"id":"foscarnet","system":"Antiviral","drug":"Foscarnet","target":"Pyrophosphate binding site of viral DNA polymerase","mechanism":"Direct polymerase inhibition without viral kinase activation","effect":"Treats resistant HSV/CMV","pearl":"Nephrotoxicity, hypocalcemia, hypomagnesemia and seizures"},{"id":"cidofovir","system":"Antiviral","drug":"Cidofovir","target":"Viral DNA polymerase","mechanism":"Nucleotide analog that does not require viral kinase activation","effect":"Inhibits CMV and resistant herpesvirus DNA synthesis","pearl":"Severe nephrotoxicity; probenecid reduces renal tubular uptake"},{"id":"oseltamivir","system":"Antiviral","drug":"Oseltamivir / zanamivir","target":"Influenza neuraminidase","mechanism":"Prevents release of new virions from infected cells","effect":"Shortens influenza if started early","pearl":"Useful for treatment/prophylaxis; zanamivir can cause bronchospasm"},{"id":"nrti","system":"Antiviral","drug":"NRTIs (tenofovir, emtricitabine, abacavir, zidovudine)","target":"HIV reverse transcriptase","mechanism":"Phosphorylated nucleotide/nucleoside analogs terminate DNA chains","effect":"Backbone inhibition of reverse transcription","pearl":"Abacavir requires HLA-B*57:01 testing; zidovudine causes marrow suppression"},{"id":"nnrti","system":"Antiviral","drug":"NNRTIs (efavirenz, rilpivirine)","target":"Allosteric site on HIV reverse transcriptase","mechanism":"Noncompetitive reverse transcriptase inhibition without phosphorylation","effect":"Blocks reverse transcription","pearl":"Efavirenz causes vivid dreams/CNS effects"},{"id":"integrase","system":"Antiviral","drug":"Integrase inhibitors (dolutegravir, bictegravir, raltegravir)","target":"HIV integrase","mechanism":"Blocks insertion of viral DNA into host genome","effect":"Rapid reduction in HIV viral load","pearl":"Widely used in first-line ART because of potency/tolerability"},{"id":"protease","system":"Antiviral","drug":"HIV protease inhibitors (darunavir, atazanavir)","target":"HIV protease","mechanism":"Prevents cleavage of gag-pol polyproteins","effect":"Produces immature noninfectious virions","pearl":"Metabolic effects and many CYP interactions; ritonavir/cobicistat are boosters"},{"id":"maraviroc","system":"Antiviral","drug":"Maraviroc","target":"CCR5 co-receptor","mechanism":"Blocks CCR5-mediated HIV entry","effect":"Prevents infection by CCR5-tropic virus","pearl":"Requires tropism testing"},{"id":"enfuvirtide","system":"Antiviral","drug":"Enfuvirtide","target":"HIV gp41","mechanism":"Blocks membrane fusion","effect":"Prevents HIV entry into CD4 cells","pearl":"Injection-site reactions are common"},{"id":"sofosbuvir","system":"Antiviral","drug":"Direct-acting hepatitis C antivirals (sofosbuvir-based regimens)","target":"HCV NS5B polymerase and partner viral proteins depending on regimen","mechanism":"Combination blockade of viral replication machinery","effect":"Very high sustained virologic response rates","pearl":"Modern HCV therapy uses combinations to prevent resistance"},{"id":"amphotericin","system":"Antifungal","drug":"Amphotericin B","target":"Ergosterol in fungal membrane","mechanism":"Binds ergosterol and forms pores","effect":"Fungicidal activity in severe systemic mycoses","pearl":"Infusion reactions and nephrotoxicity with K⁺/Mg²⁺ wasting"},{"id":"azole","system":"Antifungal","drug":"Azoles (fluconazole, voriconazole)","target":"Fungal 14-α-demethylase","mechanism":"Blocks ergosterol synthesis","effect":"Impaired fungal membrane formation","pearl":"CYP interactions and hepatotoxicity; voriconazole can cause visual disturbances"},{"id":"echinocandin","system":"Antifungal","drug":"Echinocandins (caspofungin, micafungin)","target":"β-1,3-glucan synthase","mechanism":"Blocks fungal cell-wall glucan synthesis","effect":"Fungicidal against Candida","pearl":"First-line option for many cases of candidemia"},{"id":"terbinafine","system":"Antifungal","drug":"Terbinafine","target":"Squalene epoxidase","mechanism":"↓ ergosterol and ↑ toxic squalene","effect":"Fungicidal against dermatophytes","pearl":"Oral therapy for onychomycosis; hepatotoxicity"},{"id":"flucytosine","system":"Antifungal","drug":"Flucytosine","target":"Fungal thymidylate synthase after conversion to 5-FU","mechanism":"Blocks fungal DNA synthesis","effect":"Synergistic antifungal activity","pearl":"Used with amphotericin for cryptococcal meningitis; marrow suppression"},{"id":"albendazole","system":"Antiparasitic","drug":"Albendazole / mebendazole","target":"Parasitic β-tubulin","mechanism":"Inhibits microtubule polymerization and glucose uptake","effect":"Kills many intestinal/tissue helminths","pearl":"Albendazole is important for neurocysticercosis and hydatid disease"},{"id":"ivermectin","system":"Antiparasitic","drug":"Ivermectin","target":"Glutamate-gated Cl⁻ channels in parasites","mechanism":"↑ Cl⁻ permeability → paralysis","effect":"Kills nematodes/ectoparasites","pearl":"Drug of choice for strongyloidiasis and onchocerciasis"},{"id":"praziquantel","system":"Antiparasitic","drug":"Praziquantel","target":"Parasite Ca²⁺ permeability","mechanism":"↑ Ca²⁺ influx → spastic paralysis","effect":"Kills trematodes and cestodes","pearl":"Important for schistosomiasis"},{"id":"chloroquine","system":"Antiparasitic","drug":"Chloroquine / hydroxychloroquine","target":"Heme detoxification in malaria parasite; lysosomal signaling in immune cells","mechanism":"Prevents heme polymerization in susceptible Plasmodium","effect":"Antimalarial effect in sensitive regions","pearl":"Retinal toxicity with chronic hydroxychloroquine use"},{"id":"artemisinin","system":"Antiparasitic","drug":"Artemisinin combination therapy","target":"Parasite proteins via heme-activated free radicals","mechanism":"Generates toxic radicals inside Plasmodium","effect":"Rapid blood-stage parasite killing","pearl":"Core therapy for falciparum malaria in many regions"},{"id":"primaquine","system":"Antiparasitic","drug":"Primaquine / tafenoquine","target":"Hepatic hypnozoites and gametocytes","mechanism":"Oxidative antimalarial activity","effect":"Eradicates dormant P vivax/ovale liver forms","pearl":"Check G6PD first because of hemolysis risk"},{"id":"methotrexate","system":"Immunology","drug":"Methotrexate","target":"Dihydrofolate reductase and anti-inflammatory adenosine pathways","mechanism":"↓ folate-dependent nucleotide synthesis; low-dose anti-inflammatory signaling","effect":"Antiproliferative and immunomodulatory action","pearl":"Myelosuppression, mucositis, hepatotoxicity and pneumonitis; leucovorin rescue"},{"id":"azathioprine","system":"Immunology","drug":"Azathioprine / 6-mercaptopurine","target":"Purine synthesis pathways","mechanism":"Thiopurine metabolites inhibit de novo purine synthesis","effect":"↓ lymphocyte proliferation","pearl":"Allopurinol/febuxostat can cause severe toxicity; TPMT/NUDT15 affect risk"},{"id":"mycophenolate","system":"Immunology","drug":"Mycophenolate","target":"Inosine monophosphate dehydrogenase","mechanism":"Blocks de novo guanosine synthesis in lymphocytes","effect":"↓ T- and B-cell proliferation","pearl":"GI upset, myelosuppression and teratogenicity"},{"id":"cyclosporine","system":"Immunology","drug":"Cyclosporine","target":"Cyclophilin → calcineurin","mechanism":"Blocks NFAT activation and IL-2 transcription","effect":"↓ T-cell activation","pearl":"Nephrotoxicity, hypertension, gingival hyperplasia and hirsutism"},{"id":"tacrolimus","system":"Immunology","drug":"Tacrolimus","target":"FKBP → calcineurin","mechanism":"Blocks IL-2 transcription","effect":"Potent T-cell suppression","pearl":"Nephrotoxicity, neurotoxicity and diabetes; no gingival hyperplasia"},{"id":"sirolimus","system":"Immunology","drug":"Sirolimus (rapamycin)","target":"FKBP → mTOR","mechanism":"Blocks T-cell response to IL-2","effect":"Inhibits lymphocyte proliferation","pearl":"Hyperlipidemia, thrombocytopenia and impaired wound healing; not classically nephrotoxic"},{"id":"tnf","system":"Immunology","drug":"TNF-α inhibitors (infliximab, adalimumab, etanercept)","target":"TNF-α pathway","mechanism":"Neutralizes TNF signaling","effect":"↓ inflammatory cytokine cascade","pearl":"Screen for latent TB and hepatitis B before treatment"},{"id":"rituximab","system":"Immunology","drug":"Rituximab","target":"CD20 on B cells","mechanism":"Antibody-mediated B-cell depletion","effect":"↓ pathogenic B-cell populations","pearl":"HBV reactivation and progressive multifocal leukoencephalopathy"},{"id":"abatacept","system":"Immunology","drug":"Abatacept","target":"CD80/86 on APCs","mechanism":"CTLA-4-Ig blocks CD28 co-stimulation of T cells","effect":"↓ T-cell activation","pearl":"Used in rheumatoid arthritis"},{"id":"tocilizumab","system":"Immunology","drug":"Tocilizumab","target":"IL-6 receptor","mechanism":"Blocks IL-6 signaling","effect":"↓ systemic inflammatory signaling","pearl":"Can cause neutropenia, elevated liver enzymes and lipid abnormalities"},{"id":"anakinra","system":"Immunology","drug":"Anakinra","target":"IL-1 receptor","mechanism":"Competitive IL-1 receptor antagonism","effect":"↓ IL-1-driven inflammation","pearl":"Useful in selected autoinflammatory conditions"},{"id":"hydroxychloroquine","system":"Immunology","drug":"Hydroxychloroquine","target":"Lysosomal/TLR signaling in immune cells","mechanism":"Raises lysosomal pH and alters innate immune signaling","effect":"Immunomodulation in SLE/RA","pearl":"Retinal toxicity; obtain ophthalmologic monitoring"},{"id":"colchicine","system":"Immunology","drug":"Colchicine","target":"Tubulin in neutrophils","mechanism":"Inhibits microtubule polymerization and neutrophil chemotaxis","effect":"Rapidly reduces gout inflammation","pearl":"GI toxicity and myopathy; does not lower uric acid"},{"id":"allopurinol","system":"Immunology","drug":"Allopurinol / febuxostat","target":"Xanthine oxidase","mechanism":"↓ uric acid production","effect":"Prevents gout attacks long-term","pearl":"Allopurinol interacts strongly with azathioprine/6-MP; hypersensitivity risk"},{"id":"probenecid","system":"Immunology","drug":"Probenecid","target":"URAT1 and organic anion transport in proximal tubule","mechanism":"↓ urate reabsorption and ↓ tubular secretion of some drugs","effect":"Uricosuric effect","pearl":"Can increase penicillin levels; avoid in patients prone to uric acid stones"},{"id":"cyclophosphamide","system":"Oncology","drug":"Cyclophosphamide / ifosfamide","target":"DNA guanine residues","mechanism":"Alkylates and cross-links DNA","effect":"Cell-cycle nonspecific cytotoxicity","pearl":"Hemorrhagic cystitis from acrolein; prevent with mesna and hydration"},{"id":"doxorubicin","system":"Oncology","drug":"Doxorubicin / daunorubicin","target":"Topoisomerase II and free-radical pathways","mechanism":"DNA intercalation, topo II inhibition and radical damage","effect":"Broad cytotoxicity","pearl":"Dose-dependent cardiomyopathy; dexrazoxane is protective"},{"id":"bleomycin","system":"Oncology","drug":"Bleomycin","target":"DNA via free-radical generation","mechanism":"Causes DNA strand breaks, especially in G2","effect":"Cytotoxicity with relatively little myelosuppression","pearl":"Pulmonary fibrosis and skin changes"},{"id":"vincristine","system":"Oncology","drug":"Vincristine","target":"β-tubulin","mechanism":"Prevents microtubule polymerization","effect":"M-phase arrest","pearl":"Peripheral neuropathy and ileus; minimal marrow suppression"},{"id":"vinblastine","system":"Oncology","drug":"Vinblastine","target":"β-tubulin","mechanism":"Prevents microtubule polymerization","effect":"M-phase arrest","pearl":"Bone-marrow suppression is prominent; less neurotoxic than vincristine"},{"id":"paclitaxel","system":"Oncology","drug":"Paclitaxel / docetaxel","target":"Polymerized microtubules","mechanism":"Stabilizes microtubules and prevents depolymerization","effect":"M-phase arrest","pearl":"Peripheral neuropathy and myelosuppression"},{"id":"cisplatin","system":"Oncology","drug":"Cisplatin","target":"DNA","mechanism":"Forms platinum DNA cross-links","effect":"Blocks DNA replication and transcription","pearl":"Nephrotoxicity and ototoxicity; aggressive hydration is important"},{"id":"methotrexateonc","system":"Oncology","drug":"High-dose methotrexate","target":"Dihydrofolate reductase","mechanism":"↓ tetrahydrofolate → ↓ thymidine/purine synthesis","effect":"S-phase cytotoxicity","pearl":"Leucovorin rescue protects normal cells"},{"id":"fivefu","system":"Oncology","drug":"5-Fluorouracil / capecitabine","target":"Thymidylate synthase","mechanism":"Active metabolite inhibits dTMP synthesis","effect":"S-phase DNA synthesis inhibition","pearl":"Hand-foot syndrome; leucovorin enhances 5-FU activity"},{"id":"cytarabine","system":"Oncology","drug":"Cytarabine","target":"DNA polymerase","mechanism":"Pyrimidine analog incorporation inhibits DNA elongation","effect":"S-phase cytotoxicity","pearl":"Myelosuppression and cerebellar toxicity at high doses"},{"id":"hydroxyurea","system":"Oncology","drug":"Hydroxyurea","target":"Ribonucleotide reductase","mechanism":"Blocks conversion of ribonucleotides to deoxyribonucleotides","effect":"S-phase arrest and ↑ fetal hemoglobin","pearl":"Used in sickle cell disease; causes myelosuppression"},{"id":"imatinib","system":"Oncology","drug":"Imatinib","target":"BCR-ABL tyrosine kinase and c-KIT","mechanism":"Occupies ATP-binding pocket of constitutively active kinase","effect":"Targeted inhibition in CML and GIST","pearl":"Prototype targeted tyrosine-kinase inhibitor"},{"id":"trastuzumab","system":"Oncology","drug":"Trastuzumab","target":"HER2 receptor","mechanism":"Blocks HER2 signaling and promotes immune-mediated killing","effect":"Treats HER2-positive tumors","pearl":"Cardiotoxicity is often reversible and is not the same mechanism as anthracyclines"},{"id":"bevacizumab","system":"Oncology","drug":"Bevacizumab","target":"VEGF-A","mechanism":"Neutralizes VEGF signaling","effect":"Inhibits tumor angiogenesis","pearl":"Hypertension, bleeding, thrombosis and impaired wound healing"},{"id":"pembrolizumab","system":"Oncology","drug":"PD-1 inhibitors (pembrolizumab, nivolumab)","target":"PD-1 immune checkpoint","mechanism":"Releases inhibitory brake on T cells","effect":"Enhances antitumor immunity","pearl":"Immune-related adverse effects: thyroiditis, colitis, pneumonitis and others"},{"id":"ipilimumab","system":"Oncology","drug":"Ipilimumab","target":"CTLA-4 checkpoint","mechanism":"Blocks inhibitory T-cell co-receptor signaling","effect":"Enhances T-cell antitumor activity","pearl":"Can cause severe immune-mediated toxicity"},{"id":"nac","system":"Toxicology","drug":"N-Acetylcysteine","target":"Glutathione synthesis / NAPQI detoxification","mechanism":"Replenishes glutathione and can directly bind toxic metabolites","effect":"Limits acetaminophen hepatotoxicity","pearl":"Give as early as possible after significant acetaminophen overdose"},{"id":"pralidoxime","system":"Toxicology","drug":"Pralidoxime (2-PAM)","target":"Phosphorylated acetylcholinesterase","mechanism":"Reactivates AChE before organophosphate aging occurs","effect":"Reverses nicotinic and muscarinic organophosphate effects","pearl":"Give with atropine; most useful when given early"},{"id":"fomepizole","system":"Toxicology","drug":"Fomepizole","target":"Alcohol dehydrogenase","mechanism":"Competitive inhibition prevents toxic metabolite formation","effect":"Treats methanol and ethylene glycol poisoning","pearl":"Often combined with dialysis in severe cases"},{"id":"hydroxocobalamin","system":"Toxicology","drug":"Hydroxocobalamin","target":"Cyanide","mechanism":"Binds cyanide to form cyanocobalamin","effect":"Rapid cyanide detoxification","pearl":"Can cause reddish skin/urine discoloration"},{"id":"methylene_blue","system":"Toxicology","drug":"Methylene blue","target":"NADPH methemoglobin reductase pathway","mechanism":"Acts as an electron acceptor to reduce Fe³⁺ methemoglobin","effect":"Restores functional hemoglobin","pearl":"Avoid/use caution in G6PD deficiency; can precipitate serotonin toxicity"},{"id":"deferoxamine","system":"Toxicology","drug":"Deferoxamine","target":"Free iron","mechanism":"Chelates ferric iron","effect":"Promotes iron excretion","pearl":"Classic antidote for acute iron poisoning"},{"id":"succimer","system":"Toxicology","drug":"Succimer (DMSA)","target":"Lead and other heavy metals","mechanism":"Oral chelation of heavy metals","effect":"Increases urinary metal excretion","pearl":"Used for moderate lead poisoning in children"},{"id":"dimercaprol","system":"Toxicology","drug":"Dimercaprol (BAL)","target":"Arsenic, mercury and lead","mechanism":"Sulfhydryl chelation of heavy metals","effect":"Promotes excretion of selected metals","pearl":"Used with EDTA for severe lead encephalopathy"}];
+
+const FIELDS=[
+{key:"drug",label:"Drug / class"},{key:"target",label:"Target"},{key:"mechanism",label:"Mechanism"},{key:"effect",label:"Consequence"},{key:"pearl",label:"Pearl"}
+];
+let round=[],solved=[],active=null,step=0,options=[],busy=false;
+let selectedSystem="All systems";
+let xp=0,streak=0,correct=0,total=0;
+let happyStreak=0,wrongStreak=0;
+
+// Spaced reinforcement: local-only, lightweight Leitner-style schedule.
+// Intervals after successful completed chains:
+// 10 min → 1 day → 3 days → 7 days → 14 days → 30 days → 60 days → 120 days.
+// A wrong graded link drops the concept back to the 10-minute review.
+const REVIEW_INTERVALS = [
+  10*60*1000,
+  24*60*60*1000,
+  3*24*60*60*1000,
+  7*24*60*60*1000,
+  14*24*60*60*1000,
+  30*24*60*60*1000,
+  60*24*60*60*1000,
+  120*24*60*60*1000
+];
+const REVIEW_KEY="pharmamatch_review_v1";
+let REVIEW={};
+try{ REVIEW=JSON.parse(localStorage.getItem(REVIEW_KEY)||"{}"); }catch(e){ REVIEW={}; }
+
+function saveReview(){
+  try{ localStorage.setItem(REVIEW_KEY,JSON.stringify(REVIEW)); }catch(e){}
+}
+function reviewRec(id){
+  if(!REVIEW[id]) REVIEW[id]={level:0,last:0,next:0,correctChains:0,wrongLinks:0};
+  return REVIEW[id];
+}
+function scheduleSuccess(id){
+  const r=reviewRec(id);
+  r.level=Math.min(REVIEW_INTERVALS.length-1,(r.correctChains||0));
+  r.correctChains=(r.correctChains||0)+1;
+  r.last=Date.now();
+  r.next=r.last+REVIEW_INTERVALS[r.level];
+  saveReview();
+}
+function scheduleWrong(id){
+  const r=reviewRec(id);
+  r.level=0;
+  r.wrongLinks=(r.wrongLinks||0)+1;
+  r.last=Date.now();
+  r.next=r.last+REVIEW_INTERVALS[0];
+  saveReview();
+}
+function retentionPercent(id){
+  const r=REVIEW[id];
+  if(!r || !r.last || !r.next) return 0;
+  const now=Date.now();
+  if(now>=r.next) return 0;
+  const span=Math.max(1,r.next-r.last);
+  return Math.max(0,Math.min(100,Math.round(100*(r.next-now)/span)));
+}
+function formatDue(ms){
+  if(ms<=0) return "Due now";
+  const min=Math.ceil(ms/60000);
+  if(min<60) return `in ${min} min`;
+  const hr=Math.ceil(ms/3600000);
+  if(hr<24) return `in ${hr} h`;
+  const d=Math.ceil(ms/86400000);
+  return `in ${d} d`;
+}
+function renderMastery(){
+  const card=$("masteryCard"), fill=$("masteryFill"), due=$("masteryDue"), sub=$("masterySub");
+  if(!card||!fill||!due||!sub) return;
+  const c=active || (round.length?round[0]:null);
+  if(!c){
+    fill.style.width="0%"; due.textContent="New";
+    sub.textContent="Correct answers build longer review intervals. Memory fades as the next review approaches.";
+    return;
+  }
+  const r=REVIEW[c.id];
+  if(!r || !r.last){
+    fill.style.width="0%"; due.textContent="New";
+    sub.textContent="New concept · first successful chain schedules a review in 10 minutes.";
+    return;
+  }
+  const pct=retentionPercent(c.id);
+  fill.style.width=pct+"%";
+  due.textContent=formatDue(r.next-Date.now());
+  const interval=REVIEW_INTERVALS[Math.max(0,Math.min(REVIEW_INTERVALS.length-1,r.level||0))];
+  const idays=interval/86400000;
+  const ilabel=interval<3600000?`${Math.round(interval/60000)} min`:
+               interval<86400000?`${Math.round(interval/3600000)} h`:
+               `${Math.round(idays)} d`;
+  sub.textContent=`Current reinforcement interval: ${ilabel} · successful chains: ${r.correctChains||0} · missed links: ${r.wrongLinks||0}.`;
+}
+
+
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>String(s).trim().toLowerCase();
+
+function renderChainMemory(){
+  const el=$("chainMemory");
+  if(!el) return;
+  if(!active || step===0){ el.innerHTML=""; return; }
+  const rows=[];
+  // step is the next field to answer, so fields 1..step-1 were already answered correctly.
+  for(let i=1;i<step;i++){
+    const f=FIELDS[i];
+    rows.push(`<div class="memory-row"><b>✓ ${f.label}:</b>${active[f.key]}</div>`);
+  }
+  el.innerHTML=rows.join("");
+}
+
+
+function teacher(mood, level, text){
+  level=Math.max(1,Math.min(5,level));
+  const stage=$("teacherStage"), im=$("teacherImg"), fx=$("teacherFX");
+  stage.className=`teacher-stage ${mood} level-${level}`;
+  im.src=(mood==="angry"?ANGRY_IMAGES:HAPPY_IMAGES)[level-1];
+  [...$("teacherMeter").children].forEach((x,i)=>x.classList.toggle("on",i<level));
+  $("bubbleText").textContent=text;
+  fx.innerHTML="";
+  stage.style.animation="";
+}
+const happyLines=["Good. Keep going.","Very good!","Yes! That chain is coming together.","Excellent!","PERFECT. That is how you do it."];
+const angryLines=["Careful. Think.","No. Mechanism first.","Again? Focus.","ENOUGH. Stop guessing.","IMPOSSIBLE! READ THE TARGET!"];
+
+function startRound(){
+  const pool = selectedSystem==="All systems" ? DB : DB.filter(x=>x.system===selectedSystem);
+  round=shuffle(pool).slice(0,Math.min(5,pool.length)); solved=[]; active=null; step=0; options=[]; busy=false;
+  happyStreak=0; wrongStreak=0;
+  teacher("happy",1,"Pick a drug. Build the mechanism, not the vibe.");
+  render();
+}
+function buildOptions(){
+  if(step===0) return options=shuffle(round.filter(c=>!solved.includes(c.id)).map(c=>({value:c.drug,id:c.id})));
+  const f=FIELDS[step].key, c=active;
+  let pool=[{value:c[f],id:c.id}];
+  round.filter(x=>!solved.includes(x.id)&&x.id!==c.id).forEach(x=>pool.push({value:x[f],id:x.id}));
+  const outside=shuffle(DB.filter(x=>!round.some(r=>r.id===x.id)));
+  for(const x of outside){if(pool.length>=5)break;if(!pool.some(p=>norm(p.value)===norm(x[f])))pool.push({value:x[f],id:x.id})}
+  options=shuffle(pool);
+}
+function choose(i){
+  if(busy)return;
+  const o=options[i];
+  if(step===0){active=DB.find(x=>x.id===o.id);step=1;teacher("happy",Math.max(1,happyStreak),"Target first.");render();return}
+  total++;
+  const f=FIELDS[step].key;
+  const ok=norm(o.value)===norm(active[f]);
+  const btn=$("opts").children[i]; busy=true;
+  if(ok){
+    correct++; xp+=5; streak++; happyStreak=Math.min(5,happyStreak+1); wrongStreak=0;
+    btn.classList.add("correct"); $("fb").innerHTML=`<div class="fb ok"><b>Correct.</b> ${active[f]}</div>`;
+    teacher("happy",happyStreak,happyLines[happyStreak-1]);
+    setTimeout(()=>{step++;busy=false;if(step>4)lockChain();else render()},340);
+  }else{
+    streak=0; wrongStreak=Math.min(5,wrongStreak+1); happyStreak=0;
+    btn.classList.add("wrong"); $("board").classList.add("shake");
+    $("fb").innerHTML=`<div class="fb bad">
+      <b>Wrong.</b> ${active.drug} → ${active[f]}
+      <div class="fb-continue-wrap">
+        <button class="fb-continue" id="continueAfterWrong" type="button">Continue</button>
+      </div>
+    </div>`;
+    teacher("angry",wrongStreak,angryLines[wrongStreak-1]);
+    scheduleWrong(active.id);
+    renderMastery();
+
+    setTimeout(()=>$("board").classList.remove("shake"),380);
+
+    $("continueAfterWrong").onclick=()=>{
+      active=null;
+      step=0;
+      busy=false;
+      render();
+    };
+  }
+  stats();
+}
+function lockChain(){
+  scheduleSuccess(active.id);
+  solved.push(active.id); xp+=25; happyStreak=Math.min(5,happyStreak+1);
+  teacher("happy",happyStreak,happyStreak===5?"PERFECT CHAIN!":happyLines[happyStreak-1]);
+  active=null;step=0;render();
+  if(solved.length===round.length)setTimeout(()=>{teacher("happy",5,"Round complete. Excellent.");},300);
+}
+function hint(){
+  if(step===0)return;
+  if(xp<20) return;
+  xp-=20; const f=FIELDS[step].key;
+  const idx=options.findIndex(o=>norm(o.value)===norm(active[f]));
+  if(idx>=0)$("opts").children[idx].style.boxShadow="0 0 0 2px var(--gold)";
+  stats();
+}
+function stats(){
+  $("sStreak").textContent=streak;$("sAcc").textContent=total?Math.round(correct/total*100)+"%":"—";$("sXP").textContent=xp;$("sChains").textContent=solved.length;
+}
+function render(){
+  $("rail").innerHTML=FIELDS.map((f,i)=>`<div class="node ${i<step?"done":""} ${i===step?"now":""}"><div class="bead">${i<step?"✓":i+1}</div><div>${f.label}</div></div>`).join("");
+  $("stepIdx").textContent=`STEP ${step+1}/5`;$("stepTitle").textContent=FIELDS[step].label;
+  const currentDrug=$("currentDrug"), currentDrugName=$("currentDrugName");
+  if(active && step>0){
+    currentDrug.classList.remove("hide");
+    currentDrugName.textContent=active.drug;
+    const cdl=$("currentDrugLabel"); if(cdl) cdl.textContent=`${active.system} · CURRENT DRUG / CLASS`;
+  }else{
+    currentDrug.classList.add("hide");
+    currentDrugName.textContent="";
+    const cdl=$("currentDrugLabel"); if(cdl) cdl.textContent="CURRENT DRUG / CLASS";
+  }
+  $("stepPrompt").textContent=step===0?"Choose a drug and build its full chain.":step===1?`What does ${active.drug} bind or inhibit?`:step===2?"What happens at that target?":step===3?"What is the consequence?":"Which pearl belongs to this chain?";
+  buildOptions();$("opts").innerHTML="";
+  options.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=o.value;b.onclick=()=>choose(i);$("opts").appendChild(b)});
+  $("fb").innerHTML="";
+  renderChainMemory();
+  renderMastery();
+  $("solvedList").innerHTML=solved.map(id=>{const c=DB.find(x=>x.id===id);return `<div class="chain"><b>${c.drug}</b><br>${c.target} → ${c.mechanism} → ${c.effect}<br><span style="color:var(--gold)">${c.pearl}</span></div>`}).join("");
+  stats();
+}
+
+const systems=["All systems", ...[...new Set(DB.map(x=>x.system))].sort()];
+const systemSelect=$("systemSelect");
+systemSelect.innerHTML=systems.map(s=>`<option value="${s}">${s} · ${s==="All systems"?DB.length:DB.filter(x=>x.system===s).length}</option>`).join("");
+systemSelect.value=selectedSystem;
+systemSelect.onchange=()=>{selectedSystem=systemSelect.value;startRound();};
+
+setInterval(renderMastery,30000);
+$("btnNew").onclick=startRound;$("btnHint").onclick=hint;
+teacher("happy",1,"Pick a drug. Mechanism first.");startRound();
+</script>
+</body>
+</html>
